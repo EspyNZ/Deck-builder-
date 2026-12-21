@@ -6,4 +6,6 @@ Open the GitHub Pages link on each phone and enter the group password. One phone
 
 The page is encrypted with StatiCrypt, so this repository holds only the encrypted file.
 
-Play at https://espynz.github.io/Deck-builder-/
+Play Cathair at https://espynz.github.io/Deck-builder-/
+
+The classic version is at https://espynz.github.io/Deck-builder-/classic.html (also linked from Cathair's start screen).
