@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Heroes of Talambh</title>
+<meta name="claude:search" content="A playable real-time strategy game in pixel art for phone, tablet and computer. March an army across a hand-drawn country map, uncover it from under parchment, take timber yards, harbours and mines, recruit and equip companies in the city of Cathair, stop goblin raids and fight real-time musket battles. In the spirit of Heroes of Might and Magic.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--parch:#eee1bf;--hi:#f8f0dc;--lo:#dcc797;--ink:#2a1d10;--mut:#66502f;--blood:#8b1e1a;--brown:#3a2817}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#6f6a2f;overscroll-behavior:none}
+body{font:500 16px/1.3 Alegreya,Georgia,serif;font-variant-numeric:lining-nums;color:var(--ink);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas#field{position:fixed;left:0;top:0;image-rendering:pixelated;touch-action:none;cursor:crosshair}
+button{font:700 16px/1 Alegreya,Georgia,serif;color:var(--hi);background:var(--brown);border:0;min-height:44px;min-width:44px;padding:0 14px;cursor:pointer;box-shadow:0 2px 0 #1c120a;touch-action:manipulation}
+button:active{transform:translateY(1px);box-shadow:0 1px 0 #1c120a}
+button:disabled{opacity:.45}
+button.on,button.pri{background:var(--blood);box-shadow:0 2px 0 #4a0e0b}
+button:focus-visible{outline:3px solid #fff;outline-offset:1px}
+.top{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));display:flex;gap:6px}
+.top button{padding:0 12px}
+.top svg{width:20px;height:20px;display:block;fill:currentColor}
+#hud{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;justify-content:space-between;pointer-events:none;flex-wrap:wrap}
+#hud>*{pointer-events:auto}
+#cards,#acts{display:flex;gap:6px}
+.card{display:grid;grid-template-columns:44px auto;column-gap:8px;align-items:center;text-align:left;background:var(--parch);color:var(--ink);padding:5px 12px 5px 5px;box-shadow:0 2px 0 #a68b5c,0 4px 12px #0005;min-width:152px}
+.card.on{background:var(--hi);box-shadow:0 0 0 3px var(--blood),0 4px 12px #0005}
+.card canvas{width:44px;height:44px;image-rendering:pixelated;background:#a39449;grid-row:1/3}
+.card b{font-size:16px;font-weight:800;white-space:nowrap;align-self:end}
+.card span{font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap;align-self:start;margin-top:3px}
+.card.bad span{color:var(--blood);font-weight:700}
+#say{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#2a1d10d9;color:var(--hi);padding:7px 14px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:min(400px,calc(100vw - 230px))}
+#say.show{opacity:1}
+#panel{position:fixed;inset:0;display:grid;place-items:center;padding:12px;pointer-events:none}
+#panel[hidden]{display:none}
+.box{pointer-events:auto;background:var(--parch);box-shadow:0 8px 40px #0009;padding:16px 20px;width:min(430px,100%);max-height:calc(100vh - 24px);overflow:auto}
+.box h1{margin:0 0 6px;font-size:28px;line-height:1.05;font-weight:800;color:var(--blood)}
+.box p{margin:0 0 10px}
+.box ul{margin:0 0 12px;padding:0;list-style:none}
+.box li{padding:4px 0;border-top:1px solid #c9b27f}
+.box li b{font-weight:800}
+.box table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:15px}
+.box td,.box th{padding:4px 6px 4px 0;text-align:right;border-top:1px solid #c9b27f}
+.box th{font-weight:700;color:var(--mut);border:0;font-size:14px}
+.box td:first-child,.box th:first-child{text-align:left}
+.box button{width:100%}
+@media(max-width:699px) and (orientation:portrait){#hud{flex-direction:column-reverse;align-items:stretch}#cards>*,#acts>*{flex:1}.card{min-width:0}#acts button{padding:0 6px}#say{top:calc(62px + env(safe-area-inset-top));max-width:calc(100vw - 24px);width:max-content}}
+@media(max-height:430px){.card{grid-template-columns:36px auto;min-width:134px;padding:3px 10px 3px 3px}.card canvas{width:36px;height:36px}.card b{font-size:15px}.card span{font-size:13px;margin-top:1px}.box{padding:12px 16px;width:min(560px,100%)}.box p{margin-bottom:6px}.box li{padding:2px 0}.box ul,.box table{margin-bottom:8px}#acts button{padding:0 11px}}
+@media(prefers-reduced-motion:reduce){#say{transition:none}}
+
+canvas#map{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:pointer;display:none}
+.map canvas#map{display:block}
+.map #field,.map #battleui{display:none}
+body:not(.map) #mapui{display:none}
+#fade{position:fixed;inset:0;background:#2a1d10;opacity:0;pointer-events:none}
+#goods{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;height:44px;padding:0 12px;gap:14px;background:var(--brown);color:var(--hi);font-weight:700;box-shadow:0 2px 0 #1c120a;white-space:nowrap}
+#goods span{display:flex;align-items:center;gap:5px}
+#goods svg{width:18px;height:18px;flex:none}
+#msay{position:fixed;left:50%;top:calc(62px + env(safe-area-inset-top));transform:translateX(-50%);background:#2a1d10e6;color:var(--hi);padding:7px 14px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;width:max-content;max-width:min(460px,calc(100vw - 24px))}
+#msay.show{opacity:1}
+#mfoot{position:fixed;left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;justify-content:space-between;pointer-events:none}
+#mfoot>*{pointer-events:auto}
+#mfoot div{display:flex;gap:6px}
+.map .box{width:min(520px,100%)}
+.box h2{margin:10px 0 2px;font-size:17px;line-height:1.2;color:var(--blood)}
+.box .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.box .row button{width:auto;flex:1 1 auto}
+.box .who li{display:flex;justify-content:space-between;gap:10px}
+.box .who{margin:0}
+.versus{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.versus h2{margin-top:0}
+.unit{display:grid;grid-template-columns:44px 1fr auto;gap:4px 10px;align-items:center;padding:5px 0;border-top:1px solid #c9b27f}
+.unit i{width:44px;height:44px;background:#a39449}
+.unit canvas{width:44px;height:44px;image-rendering:pixelated;display:block}
+.unit b,.unit span{display:block;line-height:1.15}
+.unit span,.box .note{font-size:15px;color:var(--mut)}
+.box .note{margin:8px 0 0}
+.unit .acts{display:flex;gap:6px}
+.unit .acts button{width:auto;padding:0 10px;font-size:15px}
+.buy{display:flex;flex-wrap:wrap;gap:8px}
+.buy button{flex:1 1 200px;padding:8px 12px;text-align:left}
+.buy span{display:block;font-weight:500;font-size:15px;margin-top:4px}
+.map #panel{background:#2a1d1055}
+@media(max-width:640px){#goods{top:calc(58px + env(safe-area-inset-top));right:8px;justify-content:space-between;gap:8px}.map .top{left:8px}.map .top button{flex:1}#msay{top:calc(112px + env(safe-area-inset-top))}.unit{grid-template-columns:44px 1fr}.unit .acts{grid-column:1/3}.unit .acts button{flex:1}.versus{gap:12px}}
+@media(prefers-reduced-motion:reduce){#msay{transition:none}}
+</style>
+</head>
+<body class="map">
+<canvas id="map" aria-label="Map of the Gallogaich Confederacy"></canvas>
+<div id="mapui">
+<div id="goods"><b id="rDay">Day 1</b><span id="rGold"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="7.500" fill="#8a5f18"/><circle cx="9" cy="9" r="6" fill="#e3b445"/><path d="M6 6h5v2H8v2h3v2H6z" fill="#fbe9a4"/></svg><b>0</b></span><span id="rWood"><svg viewBox="0 0 18 18"><path d="M1 5h12v8H1z" fill="#7a5230"/><path d="M1 5h12v3H1z" fill="#b98a52"/><ellipse cx="13" cy="9" rx="4" ry="4.500" fill="#dcb77c"/><ellipse cx="13" cy="9" rx="2" ry="2.300" fill="#a9763f"/></svg><b>0</b></span><span id="rIron"><svg viewBox="0 0 18 18"><path d="M4 5h10l3 8H1z" fill="#8d95a4"/><path d="M4 5h10l1 3H3z" fill="#d9dee6"/></svg><b>0</b></span><span id="rMen" title="Recruits waiting in Cathair"><svg viewBox="0 0 18 18"><circle cx="9" cy="6" r="3.500" fill="#e8b48c"/><path d="M2 17q0-7 7-7t7 7z" fill="#5c80c4"/><path d="M4 5q5-5 10 0z" fill="#1c120a"/></svg><b>0</b></span></div>
+<div class="top"><button id="mOut" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M3 8.5h14v3H3z"/></svg></button><button id="mIn" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M3 8.5h14v3H3zM8.5 3h3v14h-3z"/></svg></button><button id="mSnd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M2 7h4l5-4v14l-5-4H2z"/><path id="mwave" d="M13 6.500q3 3.500 0 7v-2q1-1.500 0-3z M15 4q5 6 0 12v-2q3-4 0-8z"/></svg></button><button id="mFast" aria-label="March faster" aria-pressed="false"><svg viewBox="0 0 20 20"><path d="M2 4l8 6-8 6zM10 4l8 6-8 6z"/></svg></button><button id="mPause" aria-label="Pause"><svg viewBox="0 0 20 20"><path id="mpp" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
+<div id="msay" role="status"></div>
+<div id="mfoot"><button class="card" id="mCard"><canvas width="44" height="44"></canvas><b></b><span></span></button><div><button id="mHalt">Halt</button><button id="mCity">Cathair</button></div></div>
+</div>
+<canvas id="field" aria-label="Battlefield"></canvas>
+<div id="battleui"><div id="say" role="status"></div>
+<div class="top">
+<button id="bOut" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M3 8.5h14v3H3z"/></svg></button>
+<button id="bIn" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M3 8.5h14v3H3zM8.5 3h3v14h-3z"/></svg></button>
+<button id="bSnd" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 20 20"><path d="M2 7h4l5-4v14l-5-4H2z"/><path id="wave" d="M13 6.500q3 3.500 0 7v-2q1-1.500 0-3z M15 4q5 6 0 12v-2q3-4 0-8z"/></svg></button>
+<button id="bPause" aria-label="Pause"><svg viewBox="0 0 20 20"><path id="pp" d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button>
+</div>
+<div id="hud"><div id="cards"></div><div id="acts">
+<button id="aHold">Hold fire</button><button id="aVol" disabled>Volley</button><button id="aCharge">Charge</button><button id="aHalt">Halt</button>
+</div></div>
+</div>
+<div id="fade"></div>
+<div id="panel"><div class="box" id="box"></div></div>
+<script src="sim.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+<script src="world.js"></script>
+<script src="mapart.js"></script>
+<script src="map.js"></script>
+</body>
+</html>
