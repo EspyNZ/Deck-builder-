@@ -66,13 +66,13 @@
       } else if (e.k === 'loose') { if (R() < .5) burst(2600, 2, .07, .04, 'bandpass'); }
       else if (e.k === 'die') {
         const face = Math.cos((e.a || 0) - e.d) > 0;   // hit from behind, he goes down on his face
-        fx.fall.push({ x: e.x, y: e.y, i: e.unit.art, a: e.a || 0, v: Math.floor(e.seed * 4), dir: A.dir8((e.a || 0) + (face ? 0 : Math.PI)), face: face ? 1 : 0, t: 0 }); blood(e.x, e.y, e.a || 0, e.unit.side); bits(e.x, e.y, 11, e.unit.side ? ['#54301e', '#6b2a1c'] : ['#8b2a20', '#6e1a17'], 24);
+        fx.fall.push({ x: e.x, y: e.y, i: e.unit.art, a: e.a || 0, v: Math.floor(e.seed * 4), dir: A.dir8((e.a || 0) + (face ? 0 : Math.PI)), face: face ? 1 : 0, t: 0 }); const K = e.unit.k, zik = K.art > 1 && K.art < 5; if (!K.dead) blood(e.x, e.y, e.a || 0, zik); bits(e.x, e.y, 11, K.dead ? K.art === 9 ? ['#d3cbb0', '#a39a80'] : ['#69cc58', '#36913e'] : zik ? ['#54301e', '#6b2a1c'] : ['#8b2a20', '#6e1a17'], 24);
         tone(e.unit.side ? 420 + R() * 160 : 210 + R() * 50, e.unit.side ? 180 : 95, .18, .035, 'sawtooth');
       } else if (e.k === 'dust') { bits(e.x, e.y, 12, ['#d6c375', '#94744a', '#7b5f3c'], 34); puff(e.x, e.y, 1, 3, -1, 1, .6, .5); }
       else if (e.k === 'chip') { bits(e.x, e.y, 16, ['#e8dfc8', '#b9b2a2', '#ffd98a'], 40); burst(5200, 6, .05, .08, 'bandpass'); }
       else if (e.k === 'stick') { if (fx.stuck.length < 260) fx.stuck.push({ x: e.x, y: e.y, l: R() * 2 - 1 }); }
       else if (e.k === 'clash') { if (R() < .8) puff(e.x + R() * 6 - 3, e.y + R() * 4 - 2, 3 + R() * 6, R() * 10 - 5, R() * 5 - 3, 1.3 + R(), .8 + R() * .9, .7, 2.6); if (R() < .6) bits(e.x, e.y - 4, 2, ['#fff3c4', '#dfe3e8'], 20); if (R() < .4) tone(1500 + R() * 1200, 900, .05, .03, 'square'); }
-      else if (e.k === 'rout') { say(e.unit.side ? e.unit.name + ' break and run' : e.unit.name + ' breaks! It may rally in the rear'); }
+      else if (e.k === 'rout') { say(e.unit.side ? e.unit.name + ' ' + (e.unit.k.beast ? 'turn tail' : 'break and run') : e.unit.name + ' breaks! It may rally in the rear'); }
       else if (e.k === 'rally') { say(e.unit.name + ' rallies'); horn(); }
       else if (e.k === 'charge') { say(e.unit.name + ' charges'); horn(); }
     }
@@ -97,20 +97,20 @@
       case 'run': return at('walk', Math.floor(s.t * 13) % 6);
       case 'melee': return at('melee', s.t < .06 ? 0 : s.t < .28 ? 1 : s.t < .5 ? 2 : 0);
       case 'reload': return s.flash !== undefined && S.t - s.flash < .24 ? at('fire') : u.side ? at(S.t - s.flash > 4 ? 'aim' : 'reload') : S.t - s.flash < .9 ? at('ready') : at('reload', Math.floor(s.t * 2.2) % 4);
-      case 'aim': return at(!u.side && s.slot < 10 && u.sol.length > 10 ? 'kneel' : 'aim');
+      case 'aim': return at(u.kind === 'foot' && s.slot < 10 && u.sol.length > 10 ? 'kneel' : 'aim');
       case 'ready': return at('ready');
       default: return at('idle');
     }
   }
   // the frames a battle always needs, drawn a few at a time while the opening panel is up
-  const queue = []; for (const [pose, n] of [['idle', 1], ['walk', 6], ['aim', 1], ['kneel', 1], ['fire', 1], ['ready', 1], ['reload', 4], ['melee', 3], ['fall', 2], ['dead', 1]]) for (let u = 0; u < 5; u++) if (u < 2 || !['kneel', 'ready', 'fire'].includes(pose)) for (const d of u < 2 ? [6, 5, 7, 0, 4, 2] : [2, 1, 3, 0, 4, 6]) for (let v = 0; v < (u === 1 ? 4 : 2); v++) for (let f = 0; f < n; f++) queue.push([u, v, d, pose, f]);
+  let queue = []; const line = () => { queue = []; const arts = [...new Set(S.units.map(u => u.art))]; for (const [pose, n] of [['idle', 1], ['walk', 6], ['aim', 1], ['kneel', 1], ['fire', 1], ['ready', 1], ['reload', 4], ['melee', 3], ['fall', 2], ['dead', 1]]) for (const u of arts) { const own = u < 2 || u === 5 || u === 6, shoots = own || u === 4 || u === 8; if ((pose === 'kneel' && u > 1) || (pose === 'ready' && !own) || (!shoots && ['aim', 'fire', 'reload'].includes(pose))) continue; for (const d of own ? [6, 5, 7, 0, 4, 2] : [2, 1, 3, 0, 4, 6]) for (let v = 0; v < ([1, 5, 6, 7, 11].includes(u) ? 4 : 2); v++) for (let f = 0; f < n; f++) queue.push([u, v, d, pose, f]); } qi = 0; };
   let qi = 0, qz = 0;
   function warm(ms) { if (qz !== Z) { qz = Z; qi = 0; } const t = performance.now(); if (qi < 60 || A.ground.work(ms * .6, cam.x, cam.y)) {} while (qi < queue.length && performance.now() - t < ms) A.frame(Z, ...queue[qi++]); }
   const box = (x, y, w, h) => g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w * U)), Math.max(1, Math.round(h * U)));   // sizes in half units of ground
   function dots(x0, y0, x1, y1, col, step, phase) { const D = Math.hypot(x1 - x0, y1 - y0); for (let d = phase || 0; d < D; d += step) { const p = scr(x0 + (x1 - x0) * d / D, y0 + (y1 - y0) * d / D), x = p[0] - X, y = p[1] - Y; g.fillStyle = '#2a1d10'; box(x - 1.5 * U, y - 1 * U, 5, 3.5); g.fillStyle = col; box(x - U * .9, y - U * .5, 3.8, 2); } }
   let X = 0, Y = 0;
   const seen = (x, y, m) => x > -m * U && y > -m * U && x < vw + m * U && y < vh + m * 1.6 * U;
-  function ring(p) { g.beginPath(); g.ellipse(Math.round(p[0] - X) + .5, Math.round(p[1] - Y) + .5, 7.2 * U, 4 * U, 0, 0, 7); g.stroke(); }
+  function ring(p, k) { g.beginPath(); g.ellipse(Math.round(p[0] - X) + .5, Math.round(p[1] - Y) + .5, 7.2 * k * U, 4 * k * U, 0, 0, 7); g.stroke(); }
   function draw() {
     X = left(); Y = topY(); if (shakeT > 0) { X += (R() * 2 | 0) * Math.ceil(U); Y += (R() * 2 | 0) * Math.ceil(U); }
     g.imageSmoothingEnabled = false; A.ground.draw(g, Z, X, Y, vw, vh); g.lineWidth = Math.max(1, U * .6);
@@ -122,10 +122,10 @@
     if (mine && u.state !== 'rout') {                       // reach of the muskets, and marks under the chosen men
       const r = S.reach(u); g.fillStyle = '#fff3c4'; g.globalAlpha = .7;
       for (let a = -1.05; a <= 1.05; a += .045) { const p = scr(u.x + Math.cos(u.f + a) * r, u.y + Math.sin(u.f + a) * r); box(p[0] - X, p[1] - Y, 3.5, 1.5); }
-      g.globalAlpha = .9; g.strokeStyle = '#fff3c4'; for (const s of u.sol) ring(scr(s.x, s.y)); g.globalAlpha = 1;
+      g.globalAlpha = .9; g.strokeStyle = '#fff3c4'; for (const s of u.sol) ring(scr(s.x, s.y), u.k.size ? 1.7 : 1); g.globalAlpha = 1;
     }
     const list = [], shade = (x, y, w, h) => { const p = scr(x, y); if (!seen(p[0] - X, p[1] - Y, 60)) return; g.beginPath(); g.ellipse(p[0] - X + U, p[1] - Y - .5 * U, w * U, h * U, 0, 0, 7); g.fill(); }; g.fillStyle = '#2a25125c';
-    for (const n of S.units) { if (n.state === 'gone') continue; for (const s of n.sol) { shade(s.x + 1, s.y, n.side ? 7 : 7.5, 3); list.push({ y: s.y, s }); } }
+    for (const n of S.units) { if (n.state === 'gone') continue; for (const s of n.sol) { shade(s.x + 1, s.y, n.k.size ? n.k.size * 2.7 : n.side ? 7 : 7.5, n.k.size ? n.k.size * 1.05 : 3); list.push({ y: s.y, s }); } }
     for (const t of TREES) shade(t[0] + 7, t[1] + 1, 27, 11); for (const o of ROCKS) shade(o.x + 4, o.y + 3, o.r * 2.3, o.r * .9);
     if (mine) { let px = u.x, py = u.y; if (drag && drag.path && drag.u === sel) {} else if (u.state === 'attack' && u.target) { const m = S.mid(u.target); dots(px, py, m[0], m[1], '#ff8a5a', 7, (now * 10) % 7); } else for (const q of u.path) { dots(px, py, q[0], q[1], '#fff3c4', 7); px = q[0]; py = q[1]; } }
     for (const f of fx.fall) list.push({ y: f.y, f });
@@ -138,7 +138,7 @@
       if (o.s) A.paint(g, sprite(o.s), x, y);
       else if (o.f) { const f = o.f, k = Math.min(1, f.t / .34) * Z; A.paint(g, f.t < .32 ? A.frame(Z, f.i, f.v, f.dir, 'fall', f.face * 2 + (f.t < .13 ? 0 : 1)) : A.frame(Z, f.i, f.v, f.dir, 'dead', f.face), Math.round(x + Math.cos(f.a) * k * 2), Math.round(y + Math.sin(f.a) * k * 1.5)); }
       else if (o.c) g.drawImage(o.c, x - o.c.ax, y - o.c.ay);
-      else { const c = A.flag(Z, o.flag, (Math.floor(now * 9.5) + o.flag * 5) % 12); g.drawImage(c, x - Math.round(2 * U) - c.ax, y - Math.round(2 * U) - c.ay); }
+      else { const c = A.flag(Z, o.flag, (Math.floor(now * 9.5) + o.flag * 5) % 12); if (c) g.drawImage(c, x - Math.round(2 * U) - c.ax, y - Math.round(2 * U) - c.ay); }
     }
     for (const b of S.shots) {                              // balls streak, arrows arc
       const t = 1 - b.t / b.T, x = b.x0 + (b.x1 - b.x0) * t, y = b.y0 + (b.y1 - b.y0) * t, z0 = height(b.x0, b.y0) + 10, z1 = height(b.x1, b.y1) + 5, z = z0 + (z1 - z0) * t;
@@ -176,19 +176,20 @@
   const mood = u => u.state === 'gone' ? (u.fled ? 'gone' : 'all down') : u.state === 'rout' ? 'running' : u.contact ? 'fighting' : u.morale > 66 ? 'steady' : u.morale > 40 ? 'wavering' : 'shaken';
   function hud() {
     { const u = S.units[sel], b = $('card'), t = u.state === 'gone' ? mood(u) : u.sol.length + ' men, ' + mood(u);
-      if (shown !== sel) { shown = sel; const c = b.firstChild.getContext('2d'); c.clearRect(0, 0, 44, 44); A.paint(c, A.frame(4, u.art, 0, 1, 'idle', 0), 20, 72); b.children[1].textContent = u.name; b.setAttribute('aria-label', u.name + ', go to the next unit'); }
+      if (shown !== sel) { shown = sel; const c = b.firstChild.getContext('2d'); c.clearRect(0, 0, 44, 44); A.paint(c, A.frame(4, u.art, 0, 1, 'idle', 0), 20, u.art === 6 ? 92 : 72); b.children[1].textContent = u.name; b.setAttribute('aria-label', u.name + ', go to the next unit'); }
       b.classList.toggle('bad', u.state === 'rout' || u.morale < 40 || u.state === 'gone'); if (b.lastChild.textContent !== t) b.lastChild.textContent = t; }
     const u = S.units[sel], dead = u.state === 'gone' || u.state === 'rout' || !!S.over; $('aHold').classList.toggle('on', u.hold); $('aHold').textContent = u.hold ? 'Fire at will' : 'Hold fire'; $('aVol').disabled = dead || !u.hold || !u.aimAt; for (const id of ['aHold', 'aCharge', 'aHalt']) $(id).disabled = dead;
   }
   function setPause(p) { paused = p; $('pp').setAttribute('d', p ? 'M5 3l12 7-12 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z'); $('bPause').setAttribute('aria-label', p ? 'Resume' : 'Pause'); $('bPause').classList.toggle('on', p); }
   function begin() { audio(); $('panel').hidden = true; started = true; setPause(false); horn(); }
+  const foe = () => ({ 2: 'Zikhari', 3: 'Zikhari', 4: 'Zikhari', 7: 'Bandits', 8: 'Bandits', 9: 'The dead', 10: 'The dead', 11: 'Bonestackers', 12: 'Bonestackers', 13: 'Beasts', 14: 'Beasts' })[S.units[OURS].art];
   function intro() {
-    $('box').innerHTML = '<h1>Zikhari from the north</h1><p>' + (setup.sides ? 'Your army holds the south field. The Zikhari are coming down on it.' : 'Skye Company and the Lockband hold the south field. Three Zikhari bands are coming down on them.') + '</p><ul><li><b>Tap a company</b> to choose it, and <b>drag from it</b> to march it along that path.</li><li><b>Drag onto the Zikhari</b>, or tap them, to attack.</li><li><b>Hold fire</b>, then <b>Volley</b> when they are close.</li><li><b>Take the hill</b> for longer reach. Rocks stop musket balls.</li><li><b>Pinch or scroll</b> to see the whole field.</li></ul><button class="pri" id="go">Begin</button>';
+    $('box').innerHTML = '<h1>' + foe() + ' from the north</h1><p>' + (setup.sides ? 'Your army holds the south field. They are coming down on it.' : 'Skye Company and the Lockband hold the south field. Three Zikhari bands are coming down on them.') + '</p><ul><li><b>Tap a company</b> to choose it, and <b>drag from it</b> to march it along that path.</li><li><b>Drag onto the enemy</b>, or tap them, to attack.</li><li><b>Hold fire</b>, then <b>Volley</b> when they are close.</li><li><b>Take the hill</b> for longer reach. Rocks stop musket balls.</li><li><b>Pinch or scroll</b> to see the whole field.</li></ul><button class="pri" id="go">Begin</button>';
     $('panel').hidden = false; $('go').onclick = begin;
   }
   function result() {
     const w = S.over === 'win', rows = S.units.map(u => '<tr><td>' + u.name + '</td><td>' + (u.n0 - u.lost) + '</td><td>' + u.lost + '</td><td>' + u.kills + '</td></tr>').join('');
-    $('box').innerHTML = '<h1>' + (w ? 'The field is yours' : 'The field is lost') + '</h1><p>' + (w ? 'The Zikhari are dead or running north.' : 'The Zikhari hold the ground.') + '</p><table><tr><th>Unit</th><th>Left</th><th>Down</th><th>Kills</th></tr>' + rows + '</table><button class="pri" id="go">' + (setup.done ? 'Back to the map' : 'Fight again') + '</button>';
+    $('box').innerHTML = '<h1>' + (w ? 'The field is yours' : 'The field is lost') + '</h1><p>' + (w ? 'The enemy are down or running north.' : 'The enemy hold the ground.') + '</p><table><tr><th>Unit</th><th>Left</th><th>Down</th><th>Kills</th></tr>' + rows + '</table><button class="pri" id="go">' + (setup.done ? 'Back to the map' : 'Fight again') + '</button>';
     $('panel').hidden = false; $('go').onclick = () => { if (setup.done) { const S0 = S; close(); return setup.done(S0); } reset(); cards(); hud(); home(); $('panel').hidden = true; setPause(false); };
   }
   const cur = () => S.units[sel];
@@ -242,7 +243,7 @@
   function frame(t) { const dt = Math.min(.1, (t - last) / 1000 || 0); last = t; if (!active) return; if (!window.__manual) { warm(started && !paused ? 4 : 9); advance(dt); draw(); } requestAnimationFrame(frame); }
   function open(o) {
     setup = o || {}; active = true; started = false; glide = 0; ptr.clear(); pinch = null; $('say').classList.remove('show');
-    reset(); cards(); size(true); hud(); home(); setPause(true); if (setup.done && !setup.teach) { warm(120); begin(); } else intro(); last = performance.now(); requestAnimationFrame(frame);
+    reset(); line(); cards(); size(true); hud(); home(); setPause(true); if (setup.done && !setup.teach) { warm(120); begin(); } else intro(); last = performance.now(); requestAnimationFrame(frame);
   }
   function close() { active = false; paused = true; $('panel').hidden = true; $('say').classList.remove('show'); }
   window.Battle = { open, close, art: A, sound: { audio, burst, tone, horn, get mute() { return mute; }, set mute(m) { if (m !== mute) $('bSnd').click(); } } };

@@ -7,10 +7,26 @@
   const SOLID = [{ x: 951, y: 482, r: 19 }, { x: 1228, y: 565, r: 11 }];   // the pair counts as one block, so nobody gets wedged between them
 
   const KINDS = {
-    foot: { side: 0, files: 10, gx: 8, gy: 12, walk: 11, run: 21, range: 125, reload: 9.5, acc: [0.45, 0.14], melee: 0.15, morale: 100, loose: 0 },
-    hooks: { side: 1, files: 7, gx: 11, gy: 11, walk: 10, run: 20, melee: 0.18, morale: 78, loose: 3 },
-    spears: { side: 1, files: 7, gx: 11, gy: 11, walk: 11, run: 19, melee: 0.2, morale: 78, loose: 3 },
-    bows: { side: 1, files: 10, gx: 10, gy: 11, walk: 10, run: 18, range: 100, reload: 6.5, acc: [0.2, 0.07], melee: 0.08, morale: 62, loose: 3 }
+    // ours. label: what to call it; full: men in a whole company; worth: how much one soldier counts for when weighing up a fight
+    foot: { side: 0, art: 0, label: 'Militia', full: 20, worth: 1.45, files: 10, gx: 8, gy: 12, walk: 11, run: 21, range: 125, reload: 9.5, acc: [0.45, 0.14], melee: 0.15, morale: 100, loose: 0 },
+    guard: { side: 0, art: 5, label: 'Guards', full: 16, worth: 2.7, files: 8, gx: 12, gy: 13, walk: 14, run: 24, range: 142, reload: 4.6, acc: [0.5, 0.2], melee: 0.16, morale: 115, loose: 2.5 },
+    riders: { side: 0, art: 6, label: 'Iron Riders', full: 12, worth: 3, files: 6, gx: 16, gy: 25, walk: 23, run: 46, range: 58, reload: 13, acc: [0.42, 0.18], melee: 0.17, morale: 104, loose: 1, size: 5, hp: 2, shock: 1.7, saddle: 1 },
+    // the Zikhari
+    hooks: { side: 1, art: 2, label: 'Zikhari hooks', ai: 'wait', worth: 1, files: 7, gx: 11, gy: 11, walk: 10, run: 20, melee: 0.18, morale: 78, loose: 3 },
+    spears: { side: 1, art: 3, label: 'Zikhari spears', ai: 'flank', worth: 1, files: 7, gx: 11, gy: 11, walk: 11, run: 19, melee: 0.2, morale: 78, loose: 3 },
+    bows: { side: 1, art: 4, label: 'Zikhari bows', ai: 'shoot', arrow: 1, worth: .8, files: 10, gx: 10, gy: 11, walk: 10, run: 18, range: 100, reload: 6.5, acc: [0.2, 0.07], melee: 0.08, morale: 62, loose: 3 },
+    // bandits: quick to come, quick to go
+    cutters: { side: 1, art: 7, label: 'Bandit cutters', ai: 'rush', worth: .95, files: 8, gx: 11, gy: 11, walk: 12, run: 22, melee: 0.19, morale: 66, loose: 3 },
+    xbows: { side: 1, art: 8, label: 'Bandit crossbows', ai: 'shoot', arrow: 1, worth: 1.1, files: 10, gx: 10, gy: 11, walk: 10, run: 19, range: 104, reload: 11.5, acc: [0.32, 0.1], melee: 0.08, morale: 60, loose: 2 },
+    // the dead: slow, hard to put down with ball, and they never run
+    risen: { side: 1, art: 9, label: 'Risen spears', ai: 'rush', dead: 1, save: .22, worth: 1.15, files: 8, gx: 10, gy: 11, walk: 8, run: 13, melee: 0.15, morale: 100, loose: 1.5 },
+    wights: { side: 1, art: 10, label: 'Wights', ai: 'rush', dead: 1, save: .3, worth: 1.7, files: 7, gx: 12, gy: 12, walk: 9, run: 16, melee: 0.25, morale: 100, loose: 2 },
+    // bonestackers: a shield wall, and axemen who come round it
+    shields: { side: 1, art: 11, label: 'Bonestacker shields', ai: 'rush', save: .3, worth: 1.6, files: 9, gx: 9, gy: 10, walk: 10, run: 18, melee: 0.21, morale: 100, loose: .6 },
+    axes: { side: 1, art: 12, label: 'Bonestacker axes', ai: 'flank', worth: 1.5, files: 7, gx: 13, gy: 13, walk: 12, run: 24, melee: 0.32, morale: 95, loose: 3 },
+    // beasts
+    wolves: { side: 1, art: 13, label: 'Wolves', ai: 'flank', beast: 1, worth: .85, files: 7, gx: 14, gy: 14, walk: 18, run: 38, melee: 0.22, morale: 66, loose: 5, size: 3.6 },
+    prowlers: { side: 1, art: 14, label: 'Prowlers', ai: 'rush', beast: 1, worth: 6, files: 4, gx: 26, gy: 26, walk: 13, run: 30, melee: 0.62, morale: 150, loose: 4, size: 7.5, hp: 6, few: 1 }
   };
 
   function height(x, y) {
@@ -27,7 +43,6 @@
     ours: [{ name: 'Skye Company', n: 20, art: 0 }, { name: 'The Lockband', n: 20, art: 1 }],
     foes: [{ kind: 'hooks', n: 20, x: 1030, y: 236 }, { kind: 'spears', n: 20, x: 892, y: 226 }, { kind: 'bows', n: 20, x: 1176, y: 230 }]
   };
-  const ART = { hooks: 2, spears: 3, bows: 4 };            // which figure each kind is drawn with
 
   function create(seed, sides) {
     const { ours, foes: theirs } = sides || FIRST;
@@ -38,7 +53,7 @@
     function addUnit(kind, name, x, y, f, n, art, quick) {
       const k = quick ? { ...KINDS[kind], reload: 7 } : KINDS[kind];   // quicklocks reload faster
       const u = { id: S.units.length, kind, art, k, side: k.side, name, x, y, f, path: [], target: null, state: 'idle', morale: k.morale, hold: false, volley: 0, sol: [], n0: n, kills: 0, lost: 0, fled: 0, contact: 0, think: rnd(), plan: 0 };
-      for (let i = 0; i < n; i++) u.sol.push({ u, i, x, y, d: f, st: 'idle', t: rnd() * 9, load: 0, aim: -1, cd: rnd(), jx: (rnd() - .5) * k.loose * 2, jy: (rnd() - .5) * k.loose * 2, slot: i, seed: rnd(), dead: false, foe: null, mv: 0 });
+      for (let i = 0; i < n; i++) u.sol.push({ u, i, x, y, d: f, st: 'idle', t: rnd() * 9, load: 0, aim: -1, cd: rnd(), jx: (rnd() - .5) * k.loose * 2, jy: (rnd() - .5) * k.loose * 2, slot: i, seed: rnd(), hp: k.hp || 1, dead: false, foe: null, mv: 0 });
       S.units.push(u);
       for (const s of u.sol) { const p = slotPos(u, s); s.x = p[0]; s.y = p[1]; }
       return u;
@@ -68,9 +83,11 @@
 
     function kill(s, by, how, from) {
       if (s.dead) return;
+      if (how !== 'blade' && s.u.k.save && rnd() < s.u.k.save) { S.ev.push({ k: 'clash', x: s.x, y: s.y }); return; }   // a shield stops it, or it goes between the ribs
+      if (--s.hp > 0) { S.ev.push({ k: 'clash', x: s.x, y: s.y }); shake(s.u, 1.5); return; }
       s.dead = true; const u = s.u;
       u.sol.splice(u.sol.indexOf(s), 1); u.lost++; if (by) by.kills++;
-      shake(u, u.side ? 4 : 4.4);
+      shake(u, u.k.dead ? 0 : (u.side ? 4 : 4.4) * Math.min(3, 20 / Math.max(8, u.n0)));
       S.ev.push({ k: 'die', x: s.x, y: s.y, d: s.d, unit: u, how, seed: s.seed, slot: s.slot, a: from });
       for (const o of u.sol) if (o.slot === s.slot + Math.min(u.k.files, u.sol.length + 1)) { o.slot = s.slot; break; }   // the man behind steps up
       u.sol.slice().sort((a, b) => a.slot - b.slot).forEach((o, i) => { if (!u.contact) o.slot = i; });
@@ -100,7 +117,7 @@
       if (d > R + 14 || !lane(s, o.x, o.y)) return false;
       const up = height(s.x, s.y) - height(o.x, o.y);
       let p = u.k.acc[0] + (u.k.acc[1] - u.k.acc[0]) * clamp(d / R, 0, 1) + (up > 8 ? .08 : up < -8 ? -.05 : 0) + (u.volley > 0 ? .05 : 0);
-      const rock = segRock(s.x, s.y, o.x, o.y), arrow = u.kind === 'bows';
+      const rock = segRock(s.x, s.y, o.x, o.y), arrow = !!u.k.arrow;
       if (rock) p = 0;
       const hit = rnd() < p, a = Math.atan2(o.y - s.y, o.x - s.x);
       let tx = o.x, ty = o.y;
@@ -113,6 +130,7 @@
       return true;
     }
 
+    const aimed = s => rnd() < .12 && shoot(s, s.foe.u);
     function moveTo(s, x, y, v, dt) {
       let dx = x - s.x, dy = y - s.y, d = Math.hypot(dx, dy);
       if (d < 1.1) { s.mv = 0; return true; }
@@ -133,26 +151,27 @@
       for (const f of live(u.side)) if (f !== u) shake(f, 9);
     }
 
-    function zikhariPlan(u, dt) {
+    function foePlan(u, dt) {
       u.think -= dt; if (u.think > 0) return; u.think = .7 + rnd() * .5;
       const n = nearest(u, true) || nearest(u); if (!n) return;
       const [x, y] = mid(u);
-      if (u.kind === 'bows') {
+      if (u.k.ai === 'shoot') {
         if (n.d < 34) { u.state = 'charge'; u.target = n.u; return; }
         if (n.d > reach(u) * .9) { const a = Math.atan2(y - n.m[1], x - n.m[0]), g = 84; u.path = [[n.m[0] + Math.cos(a) * g, n.m[1] + Math.sin(a) * g]]; u.state = 'move'; }
         else { u.path = []; u.state = 'idle'; }
         return;
       }
-      if (n.d < 82 && !(u.kind === 'spears' && u.plan === 0 && n.d > 60)) { u.state = 'charge'; u.target = n.u; u.path = []; return; }
-      if (u.kind === 'spears' && u.plan === 0) {            // spears go wide and come in on the flank
+      if (n.d < (u.k.beast ? 110 : 82) && !(u.k.ai === 'flank' && u.plan === 0 && n.d > 60)) { u.state = 'charge'; u.target = n.u; u.path = []; return; }
+      if (u.k.ai === 'flank' && u.plan === 0) {            // spears go wide and come in on the flank
         const side = u.wide || (u.wide = x < n.m[0] ? -1 : 1), px = clamp(n.m[0] + side * 135, FIELD.x0 + 25, FIELD.x1 - 25);
         if (Math.hypot(px - x, n.m[1] - 10 - y) < 40 || S.t > 80) u.plan = 1;
         u.path = [[px, n.m[1] - 10]]; u.state = 'move'; return;
       }
-      if (u.kind === 'hooks' && n.d < 172 && S.t < 52 && !u.lost) { u.path = []; u.state = 'idle'; return; }   // jeer out of range until the others are ready
+      if (u.k.ai === 'wait' && n.d < 172 && S.t < 52 && !u.lost) { u.path = []; u.state = 'idle'; return; }   // jeer out of range until the others are ready
       u.path = [n.m]; u.state = 'move';
     }
 
+    const size = s => s.u.k.size || 2.8;
     function step(dt) {
       S.t += dt;
       const all = []; for (const u of S.units) if (u.state !== 'gone') all.push(...u.sol);
@@ -161,7 +180,7 @@
       for (const s of all) {
         let b = null, bd = 1e9;
         for (const e of all) if (e.u.side !== s.u.side) { const d = (e.x - s.x) ** 2 + (e.y - s.y) ** 2; if (d < bd) { bd = d; b = e; } }
-        s.foe = b; s.fd = Math.sqrt(bd); if (s.fd < 13) s.u.contact++;
+        s.foe = b; s.fd = Math.sqrt(bd) - (b ? size(s) + size(b) - 5.6 : 0); if (s.fd < 13) s.u.contact++;
       }
       for (const u of S.units) {
         if (u.state === 'gone') continue;
@@ -170,7 +189,7 @@
         if (u.volley > 0) u.volley -= dt;
         if (!u.contact && u.state !== 'rout') u.morale = Math.min(k.morale, u.morale + 1.1 * dt);
         if (u.contact) shake(u, dt * (u.side ? .5 : .35));
-        if (u.state !== 'rout' && (u.morale < 22 || u.sol.length < 5)) rout(u);
+        if (u.state !== 'rout' && (u.morale < 22 || u.sol.length < (u.k.few ? 1 : Math.min(5, u.n0 * .34))) && !u.k.dead) rout(u);
         if (u.state === 'rout') {
           const home = u.side ? -40 : H + 40;
           for (const s of u.sol.slice()) {
@@ -179,12 +198,12 @@
           }
           u.morale += dt * 2.6;
           const n = nearest(u, true);
-          if (u.sol.length >= 5 && u.morale > 42 && (!n || n.d > 105) && !u.side) {
+          if (u.sol.length >= Math.min(5, u.n0 * .34) && u.morale > 42 && (!n || n.d > 105) && !u.side) {
             const m = mid(u); u.x = m[0]; u.y = clamp(m[1], FIELD.y0, FIELD.y1 - 12); u.f = -Math.PI / 2; u.state = 'idle'; dress(u); S.ev.push({ k: 'rally', unit: u });
           }
           continue;
         }
-        if (u.side) zikhariPlan(u, dt);
+        if (u.side) foePlan(u, dt);
         if (u.target && (!u.target.sol.length || u.target.state === 'gone')) { u.target = null; if (u.state === 'charge') u.state = 'idle'; }
 
         // the unit's own marker moves, and the soldiers keep their places around it
@@ -224,9 +243,11 @@
           if (c.length) aimAt = c[0][1];
         }
         u.aimAt = aimAt;
-        const loose = u.contact > 0 || (u.state === 'charge' && nearest(u) && nearest(u).d < 48);
+        const dash = u.state === 'charge' && k.shock, loose = u.contact > 0 || (u.state === 'charge' && nearest(u) && nearest(u).d < 48);
         for (const s of u.sol) {
-          s.t += dt; s.cd -= dt;
+          s.t += dt; s.cd -= dt; if (k.saddle && s.load > 0 && (marching || s.st === 'run')) s.load -= dt * .5; if (dash && s.st === 'run') s.rush = Math.min(1, (s.rush || 0) + dt);
+          if (dash && !(s.load > 0) && s.foe && s.fd < 40 && s.fd > 9 && aimed(s)) { s.load = k.reload; s.flash = S.t; }   // pistols go off on the way in
+          if (s.rush && s.foe && s.fd < 10) { const hit = s.rush > .5; s.rush = 0; s.cd = .8 + rnd(); s.st = 'melee'; s.t = 0; S.ev.push({ k: 'clash', x: s.foe.x, y: s.foe.y }); shake(s.foe.u, hit && !s.foe.u.k.dead ? 2.6 : 0); if (hit && rnd() < k.melee * k.shock) kill(s.foe, u, 'blade', s.d); continue; }
           const flee = u.state === 'move' && !u.side;       // the player may pull a unit out of a fight
           if (s.foe && s.fd < 10 && !flee) {                // hand to hand
             s.mv = 0; s.d = Math.atan2(s.foe.y - s.y, s.foe.x - s.x); s.aim = -1;
@@ -260,7 +281,7 @@
       for (let i = 0; i < all.length; i++) {
         const a = all[i]; if (a.dead) continue;
         for (let j = i + 1; j < all.length; j++) {
-          const b = all[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, m = a.u.side === b.u.side ? 5.6 : 7.5;
+          const b = all[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, m = (size(a) + size(b)) * (a.u.side === b.u.side ? 1 : 1.34);
           if (d2 < m * m && !b.dead) { const d = Math.sqrt(d2) || .1, p = (m - d) * .25; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p; }
         }
         for (const o of SOLID) { const dx = a.x - o.x, dy = a.y - o.y, d = Math.hypot(dx, dy) || 1, m = o.r + 3; if (d < m) { a.x = o.x + dx / d * m; a.y = o.y + dy / d * m; } }
@@ -280,15 +301,15 @@
     // orders from the player
     const order = {
       march(u, path) { if (u.state === 'rout' || !path.length) return; u.path = path.map(p => [clamp(p[0], FIELD.x0, FIELD.x1), clamp(p[1], FIELD.y0, FIELD.y1)]); u.target = null; u.state = 'move'; if (u.contact) { const m = mid(u); u.x = m[0]; u.y = m[1]; } },
-      attack(u, t) { if (u.state === 'rout') return; u.path = []; u.target = t; u.state = 'attack'; },
-      charge(u) { if (u.state === 'rout') return; const n = nearest(u); if (!n) return; if (!u.target) u.target = n.u; u.path = []; u.state = 'charge'; S.ev.push({ k: 'charge', unit: u }); },
+      attack(u, t) { if (u.state === 'rout') return; if (u.k.shock) { u.target = t; return order.charge(u); } u.path = []; u.target = t; u.state = 'attack'; },
+      charge(u) { if (u.state === 'rout') return; const n = nearest(u); if (!n) return; if (!u.target) u.target = n.u; u.path = []; u.state = 'charge'; if (!u.charged || S.t - u.charged > 4) S.ev.push({ k: 'charge', unit: u }); u.charged = S.t; },
       halt(u) { if (u.state === 'rout') return; u.path = []; u.target = null; u.state = 'idle'; },
       hold(u, on) { u.hold = on; },
       volley(u) { u.volley = .9; }
     };
 
-    ours.forEach((o, i) => addUnit('foot', o.name, 1034 + (i - (ours.length - 1) / 2) * 108, 722, -Math.PI / 2, o.n, o.art, o.quick));
-    theirs.forEach((o, i) => addUnit(o.kind, 'Zikhari ' + o.kind, o.x || 1034 + (i - (theirs.length - 1) / 2) * Math.min(142, 640 / theirs.length), o.y || 232, Math.PI / 2, o.n, ART[o.kind]));
+    ours.forEach((o, i) => addUnit(o.kind || 'foot', o.name, 1034 + (i - (ours.length - 1) / 2) * 108, 722, -Math.PI / 2, o.n, o.art === undefined ? KINDS[o.kind || 'foot'].art : o.art, o.quick));
+    theirs.forEach((o, i) => addUnit(o.kind, KINDS[o.kind].label, o.x || 1034 + (i - (theirs.length - 1) / 2) * Math.min(142, 640 / theirs.length), o.y || 232, Math.PI / 2, o.n, KINDS[o.kind].art));
     S.units.forEach(dress);
     return Object.assign(S, { step, order, mid, live, reach });
   }

@@ -45,8 +45,8 @@
 
   function figure(a, o) {                                   // a: facing; o: lean (falling over), variant
     const parts = [], ca = Math.cos(a), sa = Math.sin(a), th = o.lean || 0, ct = Math.cos(th), st = Math.sin(th);
-    const down = Math.abs(th) > 1.1, base = down ? (th < 0 ? 0 : Math.PI) : Math.PI / 2 - a;
-    const P = (f, r, z) => { const g = f * ct + z * st, h = Math.max(down ? 1 : 0, z * ct - f * st); const wx = g * ca - r * sa, wy = g * sa + r * ca; return [(OX + wx) * q, (OY + wy * .55 - h * (down ? .9 : 1)) * q, wy + (down ? h * .4 : 0)]; };
+    const ro = o.roll || 0, cr = Math.cos(ro), sr = Math.sin(ro), down = Math.abs(th) > 1.1 || Math.abs(ro) > 1.1, base = down ? (th < 0 ? 0 : Math.PI) : Math.PI / 2 - a;
+    const P = (f, r, z) => { if (ro) { const y = r * cr + (z - 3) * sr; z = Math.max(0, (z - 3) * cr - r * sr) + 3 * cr; r = y; } const g = f * ct + z * st, h = Math.max(down ? 1 : 0, z * ct - f * st); const wx = g * ca - r * sa, wy = g * sa + r * ca; return [(OX + wx) * q, (OY + wy * .55 - h * (down ? .9 : 1)) * q, wy + (down ? h * .4 : 0)]; };
     const add = (d, fn) => parts.push([d, parts.length, fn]);
     const cap = (p, e, r0, r1, R, bias, over) => add((p[2] + e[2]) / 2 + (bias || 0), () => {
       r0 *= q; r1 *= q; const dx = e[0] - p[0], dy = e[1] - p[1], L = dx * dx + dy * dy || .001, m = Math.max(r0, r1) + 1;
@@ -107,10 +107,10 @@
       if (lunge) { foot = s < 0 ? [7, -2, 0] : [-3.5, 2.2, 0]; knee = s < 0 ? [6, -2, 5.5] : [0, 2.2, 5]; }
       if (pose === 'aim' || pose === 'fire') foot[0] = s < 0 ? 2.4 : -2;
       if (o.lean && !G.down) foot[0] += s * 2; if (G.down) { foot[1] += s * 1.6; knee[1] += s * (o.v ? 1.6 : .4); }
-      G.cap(V(hip), V(knee), 1.9, 1.6, BREECH, -.4, q > 1 ? t => { bump = Math.sin(t * 9 + s) * .14; } : 0); G.cap(V(knee), V([foot[0], foot[1], foot[2] + 1.2]), 1.55, 1.3, GAITER, -.3, q > 1 ? (t, u) => t > .02 && t < .2 ? LEATHER : near(u, .55 * s, .16) && Math.floor(t * 9) % 2 ? SHOE : null : 0); G.cap(V([foot[0] - .3, foot[1], foot[2] + .6]), V([foot[0] + 1.9, foot[1], foot[2] + .5]), 1.15, 1, SHOE, -.2);
+      G.cap(V(hip), V(knee), 1.9, 1.6, K.breech || BREECH, -.4, q > 1 ? t => { bump = Math.sin(t * 9 + s) * .14; } : 0); G.cap(V(knee), V([foot[0], foot[1], foot[2] + 1.2]), 1.55, 1.3, K.gaiter || GAITER, -.3, q > 1 ? (t, u) => t > .02 && t < .2 ? LEATHER : near(u, .55 * s, .16) && Math.floor(t * 9) % 2 ? SHOE : null : 0); G.cap(V([foot[0] - .3, foot[1], foot[2] + .6]), V([foot[0] + 1.9, foot[1], foot[2] + .5]), 1.15, 1, SHOE, -.2);
     });
     // coat
-    const lace = K.lace, bot = P(df * .5, 0, 7.6 + dz), up = P(df + (pose === 'walk' ? .6 : 0), 0, 21 + dz);
+    const lace = K.lace, bot = P(df * .5, 0, (K.great ? 5.4 : 7.6) + dz), up = P(df + (pose === 'walk' ? .6 : 0), 0, 21 + dz);
     G.trunk(bot, up, t => t < .3 ? lerp(5.1, 4.1, t / .3) : t < .75 ? lerp(4.1, 5, (t - .3) / .45) : lerp(5, 3.2, ((t - .75) / .25) ** 2), K.coat, (t, rel, u, x, y) => {
       const ar = Math.abs(rel);
       if (q > 1) {
@@ -123,7 +123,7 @@
       const c1 = -1.05 + 2.1 * (1 - t) / .62, c2 = wrap(-(Math.PI - .95) - 1.9 * (1 - t) / .62);
       if (t > .36 && (Math.abs(rel - c1) < .2 || Math.abs(wrap(rel - c2)) < .2)) { if (q > 1) { const e = Math.min(Math.abs(rel - c1), Math.abs(wrap(rel - c2))); if (e > .155) return K.belt[0]; if (near(rel, c1, .2) && near(t, .66, .035)) return e < .07 ? K.belt[1] : GOLD; } return K.belt; }
       if (t > .32 && t <= .41) return ar < .16 ? (q > 1 && ar < .07 && near(t, .365, .02) ? LEATHER[0] : GOLD) : LEATHER;
-      if (t <= .32) return ar < .42 ? (t < .1 ? 0 : BREECH) : ar < .72 ? K.face : ar > 2.95 ? K.coat[0] : null;
+      if (t <= .32 && K.great) return ar < .08 ? K.coat[0] : null; if (t <= .32) return ar < .42 ? (t < .1 ? 0 : BREECH) : ar < .72 ? K.face : ar > 2.95 ? K.coat[0] : null;
       if (q > 1 && lace) { const k = t * 13 % 2; if (ar < .2) { if (near(k, 1, .25) && ar < .07) return GOLD; return K.face; } if (ar < .86 && k < .85) return ar > .74 && k > .15 && k < .7 ? GOLD : k > .6 ? WHITE[1] : lace; }
       if (q > 1 && !lace) { if (ar < .2) return near(t * 11 % 1, .5, .2) && ar < .07 ? GOLD : K.face; if (near(ar, .3, .07)) return K.coat[0]; if (near(ar, .46, .06) && t * 11 % 1 < .34) return GOLD; if (near(ar, .46, .14)) return null; }
       if (ar < .2) return K.face; if (lace && ar < .85 && Math.floor(t * 13) % 2 === 0) return lace; if (ar < .36) return K.coat[0];
@@ -169,7 +169,11 @@
   function hat(G, K, p, a) {
     const X = Math.floor(p[0]), Y = Math.floor(p[1]), each = (x0, x1, y0, y1, fn) => { for (let y = y0 * q; y < y1 * q; y++) for (let x = x0 * q; x < x1 * q; x++) fn((x + .5) / q, (y + .5) / q, X + x, Y + y); };
     G.add(p[2] + 1.6, () => {
-      if (K.hat === 'bonnet') {                             // broad blue bonnet with a diced band, white ribbon and red toorie
+      if (K.hat === 'helm') {                               // steel helmet with a comb and a badge
+        each(-7, 7, -4, 5, (x, y, i, j) => { const u = x / 5.3, v = (y - .6) / 2.7, d = u * u + v * v; if (d > 1) return; bump = d > .75 ? .35 : -.4; put(i, j, tone(K.hatC, u * .7, v * .7, i, j)); });
+        each(-5, 5, -5, 2, (x, y, i, j) => { const u = x / 3.9, v = (y + 1.5) / 3.3; if (u * u + v * v > 1) return; put(i, j, v > .52 ? K.hatC[0] : tone(K.hatC, u, v, i, j)); });
+        const c = Math.abs(Math.cos(a)), w = .7 + 3 * c; each(-4, 4, -6, 0, (x, y, i, j) => { const e = (x / w) ** 2 + ((y + 3.4) / 2) ** 2; if (e < 1 && y < -2.6 + (1 - c) * 2.4) put(i, j, K.hatC[e > .6 ? 1 : 3]); }); if (Math.sin(a) > .2) each(-1, 1, -1, 1, (x, y, i, j) => { if (x * x + y * y < .9) put(Math.floor(i + Math.cos(a) * 3 * q), Math.floor(j - .9 * q), GOLD); });
+      } else if (K.hat === 'bonnet') {                             // broad blue bonnet with a diced band, white ribbon and red toorie
         each(-6, 7, -5, 3, (x, y, i, j) => { const u = x / 5.5, v = (y + 1) / 2.8; if (u * u + v * v > 1) return; if (q > 1) bump = Math.sin(Math.atan2(v + .3, u) * 7) * .13; put(i, j, tone(K.hatC, u, v, i, j)); });
         each(-4, 4, 1, 3, (x, y, i, j) => { if (Math.abs(x) > 3.7 - (y - 1) * .3) return; put(i, j, (Math.floor(x + 9) + Math.floor(y * (q > 1 ? 2 : 1))) & 1 ? K.lace : K.face[x < 1 ? 2 : 1]); });
         const s = Math.cos(a) < 0 ? 1 : -1; each(-2, 2, -4, 3, (x, y, i, j) => { const k = Math.hypot((x + y * .25 * s) / .95, y / 2.6); if (k < 1) put(i + s * 4 * q, j - 3 * q, WHITE[k > .7 ? 1 : x * s < 0 ? 3 : 2]); });
@@ -244,9 +248,120 @@
     G.finish();
   }
 
+  // ---- the later companies and the other foes. Colours follow the deck builder's pictures.
+  const COATB = ramp('#2f3c4c', '#4a5c70', '#6f869c', '#9fb4c6'), HORSE = [ramp('#24140d', '#40261a', '#643f2a', '#8d6143'), ramp('#120f10', '#25201f', '#3f3735', '#61564f'), ramp('#3a2415', '#68401f', '#96602e', '#c08a4c'), ramp('#4d4a48', '#77726d', '#a39d95', '#cfc9bf')];
+  const HAIRS = [ramp('#2a1b12', '#452d1c', '#63432a', '#825a39'), ramp('#6b3414', '#93501f', '#ba7133', '#d99550'), ramp('#3b2314', '#5a3820', '#7b4f2e', '#9a693f'), ramp('#6b431d', '#94602a', '#bd8440', '#dba95f')], BONE = ramp('#6b6350', '#a39a80', '#d3cbb0', '#f3eed9'), IRON = ramp('#24272d', '#3f444d', '#69707c', '#a9b1bd'), HELM = ramp('#33404c', '#546675', '#8096a6', '#b9cad4'), FUR = ramp('#2c2018', '#4a3728', '#6f553d', '#987a58');
+  const RED = ramp('#4d1414', '#7d211d', '#ab342b', '#d25a48'), NONE = [0, 0, 0, 0];
+  LOOKS.guard = [0, 1, 2, 3].map(i => ({ coat: COATB, face: ramp('#3b4a5c', '#5a6e83', '#8199ae', '#b0c3d3'), belt: LEATHER, hat: 'helm', hatC: HELM, great: 1, breech: COATB, gaiter: ramp('#3b4654', '#566576', '#7d8fa1', '#a3b4c3'), hair: HAIRS[i], tash: i < 2, beard: i === 3, bag: 1 }));
+  const MEN = {
+    cutters: [0, 1, 2, 3].map(i => ({ cloth: [ramp('#2a2f24', '#424a37', '#5f6b4e', '#83906c'), ramp('#33241a', '#523a29', '#77573d', '#9c7a58'), ramp('#23282f', '#39414b', '#56606d', '#7b8693'), ramp('#3b1e19', '#5d2f26', '#854839', '#aa6a55')][i], cloak: [ramp('#3b2f13', '#604d1e', '#8d7330', '#b89a4b'), ramp('#1f2620', '#343f35', '#505f50', '#728370'), ramp('#33241a', '#523a29', '#77573d', '#9c7a58'), ramp('#23282f', '#39414b', '#56606d', '#7b8693')][i], leg: ramp('#2c2219', '#473729', '#665140', '#87705a'), skin: SKIN, hood: 1, hair: HAIRS[i], arm: i % 2 ? 'axe' : 'sword' })),
+    xbows: [0, 1].map(i => ({ cloth: ramp('#1c2823', '#2e4038', '#465c51', '#657c70'), cloak: i ? ramp('#33331a', '#53532b', '#777742', '#9c9c60') : ramp('#6b4c10', '#96701b', '#c39a2f', '#e5c25a'), leg: ramp('#2c2219', '#473729', '#665140', '#87705a'), skin: SKIN, hood: 1, hair: HAIRS[i], arm: 'xbow' })),
+    risen: [0, 1].map(i => ({ bone: 1, cloth: i ? ramp('#2b2a31', '#44434d', '#615f6b', '#83818d') : ramp('#2f2a24', '#4b443a', '#6b6254', '#8d8372'), leg: BONE, skin: BONE, arm: 'spear', cap: i })),
+    wights: [0, 1].map(i => ({ cloth: ramp('#33201a', '#54362a', '#785040', '#9b705a'), leg: ramp('#22301f', '#374c30', '#567346', '#7da065'), skin: ramp('#1f5a2a', '#36913e', '#69cc58', '#c4f59a'), flame: 1, mail: 1, arm: 'sword', cloak: i ? ramp('#1b1f22', '#2d3337', '#454d52', '#626c72') : 0 })),
+    shields: [0, 1, 2, 3].map(i => ({ cloth: [ramp('#3a1c18', '#5e2d25', '#874539', '#ac6858'), ramp('#1e2c38', '#314656', '#4c6779', '#718e9f'), FUR, ramp('#2f3322', '#4b5136', '#6d7550', '#949c73')][i], mail: 1, fur: 1, leg: FUR, skin: SKIN, helm: IRON, beard: 1, hair: HAIRS[i], arm: 'axe', bones: 1, shield: [[RED, BONE], [ramp('#1c2b3a', '#2f475e', '#4a6a87', '#7294b0'), BONE], [ramp('#1d1b1a', '#322f2d', '#4d4845', '#6e6763'), RED], [ramp('#5f4712', '#8a691d', '#b8922f', '#dcb955'), ramp('#1d1b1a', '#322f2d', '#4d4845', '#6e6763')]][i] })),
+    axes: [0, 1].map(i => ({ cloth: SKIN, bare: 1, fur: 1, leg: FUR, skin: SKIN, beard: 1, hair: HAIRS[i ? 1 : 3], arm: 'great', bones: 2, helm: i ? 0 : IRON }))
+  };
+  const BEAST = {
+    wolves: [ramp('#26272c', '#43454d', '#6b6d74', '#9c9da2'), ramp('#33271c', '#54412e', '#7c6245', '#a88b66')].map(fur => ({ fur, h: 9.4, l: 6, r: 3.2, leg: 1.1, eye: hex('#f0c850') })),
+    prowlers: [ramp('#08090d', '#15171e', '#272a35', '#454a58'), ramp('#0c0a0c', '#1c181c', '#302a31', '#4f4750')].map(fur => ({ fur, h: 16, l: 8.5, r: 6, leg: 2.3, eye: hex('#ff9a2e'), horn: BONE }))
+  };
+
+  function face(G, C, K, r, a, bias, bald) {                  // a man's head seen at this size
+    G.blob(C, r, r * 1.05, K.skin || SKIN, bias, (u, v, rel) => { const ar = Math.abs(rel);
+      if (!bald && (ar > 1.35 || (v < -.35 && ar > .9))) { if (q > 1) bump = Math.sin(rel * 16 + v * 5) * .2; return K.hair; }
+      if (K.beard && v > .3 + (ar < .9 ? 0 : -.3) && ar < 1.5) { if (q > 1) bump = Math.sin(rel * 14) * .25; return v > .5 && v < .62 && ar < .2 && q > 1 ? PINK : K.hair; }
+      if (v > -.12 && v < .16 && ar > .2 && ar < .64) return ar < .47 || q === 1 ? SHOE[0] : WHITE[2]; if (q > 1) { if (v > -.34 && v < -.18 && ar > .18 && ar < .68) return K.hair[1]; if (near(ar, .72, .2) && v > .14 && v < .42) return BLUSH; } return 0; });
+  }
+  // four legs, a body, a neck and a head: a horse, a wolf or something worse
+  function hooves(G, V, h, l, w, rr, R, foot, pose, f, dz, long) { const ph = f / 6 * Math.PI * 2; [[1, -1, 0], [1, 1, Math.PI], [-1, -1, Math.PI * .9], [-1, 1, -.1]].forEach(([e, s, p]) => { const go = pose === 'walk', x = go ? Math.sin(ph + p) * long : pose === 'melee' && f === 1 ? (e > 0 ? long * .9 : -long * .4) : 0, z = go ? Math.max(0, Math.cos(ph + p)) * long * .55 : pose === 'melee' && f === 1 && e > 0 ? h * .22 : 0, hip = [e * l * .82, s * w, h * .72 + dz], ft = [e * l * .86 + x, s * w * 1.05 + (G.down ? s * 1.5 : 0), z], kn = [(hip[0] + ft[0]) / 2 + (e > 0 ? .9 : -1.1) * rr, s * w * 1.05, h * .36 + z * .6 + dz * .4]; G.cap(V(hip), V(kn), rr * 1.35, rr, R, -.3); G.cap(V(kn), V([ft[0], ft[1], ft[2] + .8]), rr * .9, rr * .75, R, -.3); G.cap(V([ft[0], ft[1], ft[2] + .5]), V([ft[0] + rr * .7, ft[1], ft[2] + .4]), rr * .95, rr * .85, foot, -.2); }); }
+
+  function beast(kind, K, a, pose, f, o) {
+    const G = figure(a, o), { P } = G, V = p => P(p[0], p[1], p[2]), big = kind === 'prowlers', { fur, h, l, r } = K, hit = pose === 'melee' && f === 1, dz = pose === 'walk' ? Math.sin(f / 6 * Math.PI * 4) * (big ? .7 : 1) : hit ? (big ? 1.5 : 1.2) : 0, df = hit ? (big ? 3 : 4) : 0, shag = q > 1 ? (t, u) => { bump = Math.sin(t * 23 + u * 17) * Math.sin(t * 41 - u * 11) * .34; } : 0;
+    hooves(G, V, h, l, r * .62, K.leg, fur, big ? BONE : fur, pose, f, dz, big ? 4 : 5.4);
+    G.cap(P(-l + df * .4, 0, h * .84 + dz), P(l + df * .6, 0, h * (big ? .98 : .9) + dz), r * .88, r * (big ? 1.12 : 1.04), fur, 0, shag); if (big) G.blob(P(l * .35 + df * .6, 0, h * 1.12 + dz), r * .95, r * .8, fur, .1, (u, v) => { if (q > 1) bump = Math.sin(u * 14 + v * 8) * .3; return 0; });
+    if (big) for (let i = 0; i < 4; i++) G.rod([P(l * .6 - i * 3.4 + df * .5, 0, h * 1.3 - i * .9 + dz), P(l * .2 - i * 3.9 + df * .5, (i % 2 ? 1 : -1) * 1.2, h * 1.3 + 6 - i * 1.3 + dz)], [2], [BONE], .2, [[3, 1]]);
+    G.cap(P(-l - .6, 0, h * .9 + dz), P(-l - (big ? 5 : 5.4), 0, h * (pose === 'walk' ? .95 : .5) + dz), r * .42, r * .2, fur, -.2, shag);
+    const hx = l + df + (big ? 6.4 : 4.4), hz = h * (big ? 1 : 1.12) + dz - (hit ? 1.4 : 0) - (pose === 'cheer' ? (f ? -3 : -1.6) : 0), hr = big ? 4.3 : 2.25; G.cap(P(l * .8 + df * .7, 0, h + dz), P(hx - hr * .6, 0, hz), r * .8, hr * .9, fur, .2, shag);
+    const eye = (u, v, rel) => { const ar = Math.abs(rel); if (!G.down && near(ar, .5, .2) && near(v, -.12, .17)) return near(ar, .5, .13) ? K.eye : INK; if (q > 1) bump = Math.sin(u * 12 + v * 6) * .15; return 0; };
+    G.blob(P(hx, 0, hz), hr, hr * .92, fur, .5, eye); const sn = P(hx + hr * 1.75, 0, hz - hr * .42), open = hit || pose === 'cheer';
+    G.cap(P(hx + hr * .5, 0, hz - hr * .2), sn, hr * .62, hr * .42, fur, .6); G.dot(P(hx + hr * 2.05, 0, hz - hr * .25), big ? 4 : 3, 2, INK, 1.2);
+    if (open || big) { G.cap(P(hx + hr * .5, 0, hz - hr * .75), P(hx + hr * 1.5, 0, hz - hr * (open ? 1.25 : .85)), hr * .4, hr * .24, open ? RED : fur, .55); [-1, 1].forEach(s => G.rod([P(hx + hr * 1.5, s * hr * .3, hz - hr * .55), P(hx + hr * 1.5, s * hr * .3, hz - hr * 1.05)], [1], [BONE], .9, [2])); }
+    [-1, 1].forEach(s => { if (big) { G.rod([P(hx - .5, s * 3, hz + 2.6), P(hx - .2, s * 6.4, hz + 5), P(hx + 1.6, s * 6.6, hz + 9.4)], [2, 1], [K.horn, K.horn], .6 + s * .05, [[5, 4], [4, 1]]); } else G.cap(P(hx - .5, s * 1.3, hz + 1.5), P(hx - .9, s * 1.7, hz + 4), .85, .3, fur, .55); });
+    G.finish();
+  }
+
+  function rider(K, a, pose, f, o) {                         // an Iron Rider: breastplate, plumed helmet, pistol and sabre
+    const G = figure(a, o), { P } = G, V = p => P(p[0], p[1], p[2]), H = K.horse, hit = pose === 'melee' && f === 1, dz = pose === 'walk' ? Math.sin(f / 6 * Math.PI * 4) * 1.1 : 0, up = pose === 'cheer' ? (f ? 5 : 3) : hit ? 1.5 : 0;
+    hooves(G, V, 16.5, 8.4, 2.7, 1.45, H, SHOE, pose, f, dz, 6);
+    G.cap(P(-8, 0, 14.5 + dz), P(7.6, 0, 15 + dz + up * .4), 4.7, 4.4, H, -.05); G.blob(P(-8.4, 0, 15.4 + dz), 4.5, 4.4, H, -.05);
+    G.cap(P(-11.6, 0, 17.4 + dz), P(-15, 0, 9 + dz + (pose === 'walk' ? 4 : 0)), 1.5, 1.1, K.mane, -.2, q > 1 ? t => { bump = Math.sin(t * 22) * .2; } : 0);
+    const nz = 24.5 + dz + up, nx = 13; G.cap(P(8, 0, 17 + dz + up * .4), P(nx, 0, nz), 3.4, 2.1, H, .1); G.cap(P(6.6, 0, 20 + dz + up * .5), P(nx - 1.4, 0, nz + 2), 1.1, 1, K.mane, .14, q > 1 ? t => { bump = Math.sin(t * 26) * .3; } : 0);
+    G.cap(P(nx + .4, 0, nz + .2), P(nx + 5.6, 0, nz - 4), 2.1, 1.35, H, .35, q > 1 ? (t, u) => near(t, .55, .07) || near(t, .12, .05) ? LEATHER[1] : t > .8 && t < .9 && near(u, .4, .2) ? INK : null : 0); [-1, 1].forEach(s => { G.cap(P(nx - .4, s * 1.1, nz + 1.4), P(nx - .6, s * 1.5, nz + 4), .7, .25, H, .4); G.dot(P(nx + 1.6, s * 1.9, nz - .2), 2, 2, INK, .9 + s * .1); });
+    G.cap(P(-5, 0, 18.4 + dz), P(3.4, 0, 18.6 + dz), 3.9, 3.6, K.cloth, .1, (t, u) => Math.abs(u) > .74 ? K.trim : null);
+    [-1, 1].forEach(s => { G.cap(P(0, s * 3.3, 19.4 + dz), P(3.6, s * 5.1, 14.6 + dz), 2, 1.7, BREECH, .3); G.cap(P(3.6, s * 5.1, 14.6 + dz), P(1.8, s * 5.3, 8.8 + dz), 1.7, 1.3, SHOE, .35, q > 1 ? t => t < .14 ? LEATHER : null : 0); G.cap(P(1.6, s * 5.3, 8.4 + dz), P(4, s * 5.4, 8 + dz), 1.2, 1, SHOE, .4); });
+    const lean = hit ? 3 : pose === 'walk' ? 1.2 : 0, b = dz + (up > 2 ? 1 : 0);
+    G.trunk(P(-.4, 0, 18 + b), P(lean, 0, 30.4 + b), t => t < .3 ? lerp(4.6, 4, t / .3) : t < .75 ? lerp(4, 5, (t - .3) / .45) : lerp(5, 3.1, ((t - .75) / .25) ** 2), IRON, (t, rel) => { const ar = Math.abs(rel); if (t < .3) return K.coat; if (t < .38) return LEATHER; if (t > .92) return K.trim; if (q > 1) { if (ar < .06) bump = .5; if (near(ar, 1.5, .08)) return K.coat[1]; if (near(t, .44, .02) || near(t, .86, .02)) bump = -.4; } if (t > .4 && Math.abs(rel + 1 - 2 * (1 - t)) < .13) return RED; return null; }, .4);
+    // arms: reins in the left hand, pistol or sabre in the right
+    const z = b, sR = [lean * .9, 4.6, 28.4 + z], sL = [lean * .9, -4.6, 28.4 + z], hL = [6.4, -1.6, 21.6 + z]; let hR = [3.8, 5.2, 22.4 + z], gun = [[2.6, 5.4, 21.8 + z], [4.6, 5.4, 25.4 + z], [6.2, 5.4, 31 + z]], blade = null, eR = [-1.5, 1.4, -.6];
+    if (pose === 'aim' || pose === 'kneel' || pose === 'fire') { const k = pose === 'fire' ? 1.4 : 0; hR = [9.6, 3, 28 + z + k]; gun = [[8.4, 3.2, 26.6 + z + k], [10.4, 2.8, 28.4 + z + k], [17, 2, 29 + z + k * 2]]; eR = [0, 1.6, -1]; }
+    else if (pose === 'melee') { gun = null; if (hit) { hR = [9.4, 5, 22 + z]; blade = [hR, [15, 5.6, 17.6 + z], [20.6, 5.4, 14.4 + z]]; } else { hR = [1 + f * 2, 7, 33 + z - f * 3]; blade = [hR, [-2 + f * 5, 7.6, 39 + z - f * 2], [-4 + f * 8, 7.6, 43.4 + z - f * 4]]; } }
+    else if (pose === 'cheer') { gun = null; hR = [2, 6.4, 34 + z]; blade = [hR, [3, 7, 40 + z], [2.4, 7, 45 + z]]; } else if (pose === 'fall' || pose === 'dead') { gun = null; hR = [4, 9, 30]; }
+    else if (pose === 'reload') { hR = [5.4, 1.6, 23 + z + (f % 2)]; gun = [[4.6, .6, 21.6 + z], [6, .2, 24 + z], [7.4, -.4, 28 + z]]; }
+    [[sR, hR, eR], [sL, hL, [-.6, -1.6, -1]]].forEach(([s, h, e], i) => { const m = elbow(s, h, ...e), t = i ? .5 : .6; G.cap(V(s), V(m), 1.85, 1.6, K.coat, t, q > 1 ? t => t < .3 ? ((bump = .1), IRON) : null : 0); G.cap(V(m), V(h), 1.55, 1.35, K.coat, t + .2, t => t > .55 ? GLOVE : null); G.blob(V(h), 1.4, 1.3, GLOVE, t + .7); });
+    if (gun) G.rod(gun.map(V), [2, 2], [WOOD, STEEL], .9, [[4, 4], [3, 3]]); if (blade) { G.rod(blade.map(V), [1, 1], [STEEL, STEEL], .95, [3, [3, 1]]); G.dot(V(blade[0]), 4, 3, GOLD, 1.4); } G.rod([V(hL), P(nx + 3.4, -1.4, nz - 2.6)], [1], [LEATHER], .5, [1]);
+    const C = P(lean + .6, 0, 33.4 + b); face(G, C, K, 2.95, a, .7);
+    if (!G.down) { const t = P(lean + .3, 0, 35.6 + b); G.blob(t, 3.7, 2.7, IRON, 1.3, (u, v, rel) => { if (v > .55) return q > 1 ? GOLD : IRON[3]; if (Math.abs(rel) < .1 && q > 1) bump = .6; return 0; }); [-1, 1].forEach(s => G.cap(P(lean + .4, s * 2.7, 34.4 + b), P(lean + 1, s * 2.4, 31.8 + b), 1, .8, IRON, .9 + s * .1)); G.cap(P(lean + .4, 0, 38.4 + b), P(lean - 4.8, 0, 36.4 + b), 1.3, 1, K.plume, 1.35, q > 1 ? t => { bump = Math.sin(t * 24) * .3; } : 0); }
+    G.finish();
+  }
+
+  function warrior(K, a, pose, f, o) {                       // bandits, bonestackers and the dead
+    const G = figure(a, o), { P } = G, V = p => P(p[0], p[1], p[2]), hit = pose === 'melee' && f === 1, bone = K.bone, bob = pose === 'walk' ? Math.abs(Math.sin(f / 6 * Math.PI * 2)) * -.8 + .4 : 0, dz = bob + (hit ? -1.5 : 0) - (bone ? .6 : 0), df = (hit ? 3 : pose === 'walk' ? .8 : 0) + (bone ? .6 : 0), step = feet(pose, f, 6, bone ? 3.6 : 4.6), th = bone ? .55 : 1;
+    [-1, 1].forEach((s, i) => { const hip = [df * .6, s * 2, 10.5 + dz]; let foot = [step[i][0], s * 2.3, step[i][1]], knee = [(hip[0] + foot[0]) / 2 + 1.2, s * 2.4, 5.6 + dz * .5 + step[i][1] * .4]; if (hit) { foot = s < 0 ? [7, -2, 0] : [-3.5, 2.4, 0]; knee = s < 0 ? [6, -2, 5.5] : [0, 2.4, 5]; } if (G.down) { foot[1] += s * 1.8; knee[1] += s; }
+      G.cap(V(hip), V(knee), 1.95 * th, 1.6 * th, K.leg, -.4); G.cap(V(knee), V([foot[0], foot[1], foot[2] + 1.2]), 1.6 * th, 1.3 * th, K.leg, -.3, bone ? 0 : t => t > .35 ? (q > 1 && near(t * 7 % 1, .5, .15) ? LEATHER[0] : LEATHER) : null); G.cap(V([foot[0] - .3, foot[1], foot[2] + .6]), V([foot[0] + 2, foot[1], foot[2] + .5]), 1.2 * th, 1 * th, bone ? BONE : SHOE, -.2); });
+    if (K.cloak && !G.down) G.cap(P(-2.6 + df, 0, 19.6 + dz), P(-4.4 + df - (pose === 'walk' ? 1.4 : 0), 0, 7 + dz), 3.9, 4.6, K.cloak, -.7 - Math.sin(a) * .8, (t, u) => { if (q > 1) bump = Math.sin(u * 7 + t * 3) * .3; return null; });
+    G.trunk(P(df * .5, 0, 6.6 + dz), P(df + .3, 0, 21 + dz), t => (t < .3 ? lerp(4.9, 4, t / .3) : t < .75 ? lerp(4, 5, (t - .3) / .45) : lerp(5, 3.2, ((t - .75) / .25) ** 2)) * (bone && t > .34 ? .82 : 1), K.cloth, (t, rel, u, x) => { const ar = Math.abs(rel);
+      if (t < .16 && ((x >> q - 1) * 5 + (bone ? 1 : 0)) % 3 === 0) return 0;
+      if (bone && t > .36) { if (ar < .13) return BONE; const k = (t * 8.4 + ar * .25) % 1; return k < .5 ? BONE : q > 1 ? hex(k > .9 ? '#2c2720' : '#17130f') : INK; }
+      if (t > .3 && t < .4) return ar < .16 ? GOLD : LEATHER;
+      if (K.flame && t > .42 && ar < 1.1 && (t * 8 % 1) < .4) return K.skin;
+      if (K.mail && t < .92) { if (t < .3 && t > .1 || t > .4) { bump = ((x + Math.floor(t * 30 * q)) % 2 ? .28 : -.28); return IRON; } return K.cloth; }
+      if (K.bones && t > .42 && Math.abs(rel - (-1 + 2.1 * (1 - t) / .6)) < .2) return (Math.floor(t * 26) % 2 ? BONE : LEATHER); if (K.bare && t > .4) { if (q > 1) bump = near(t, .6, .02) || ar < .05 ? -.4 : 0; return near(ar, .8, .1) && t > .5 && t < .85 ? hex('#3f5f78') : SKIN; }
+      if (q > 1) bump = Math.sin(rel * 7 + t * 5) * .16; if (K.hood && Math.abs(rel - (-1.05 + 2.1 * (1 - t) / .62)) < .18) return LEATHER; return null; });
+    if (K.fur && !G.down) G.blob(P(df - .4, 0, 20 + dz), 5.9 * Math.hypot(Math.sin(a), .8 * Math.cos(a)), 2.7, FUR, .32, (u, v) => { if (q > 1) bump = Math.sin(u * 19 + v * 9) * .4; return Math.abs(u) > .97 - (Math.sin(u * 40 + v * 30) > 0 ? .12 : 0) ? 0 : 0; });
+    if (K.mail && K.bones && !G.down && Math.sin(a) > -.2) for (let i = -2; i < 3; i++) G.dot(P(df + 4.4, i * 1.5, 16.8 + dz - (2 - Math.abs(i)) * .9), 3, 4, i % 2 ? BONE : WHITE, 1.1);
+    // arms and what is in them
+    const sR = [df, 4.6, 18.8 + dz], sL = [df, -4.6, 18.8 + dz], s = pose === 'walk' ? step[1][0] * .5 : 0, still = pose === 'fall' || pose === 'dead'; let hR = [df + 2.4 - s * .4, 5.6, 11.4 + dz], hL = [df + 1.6 + s * .5, -5.6, 11 + dz], tool = null;
+    const rod = (pts, cols, w2, bias) => G.rod(pts.map(V), cols.map(() => 1), cols, bias || .8, w2), arm = K.arm, L = (h, d, n) => [h[0] + d[0] * n, h[1] + d[1] * n, h[2] + d[2] * n];
+    if (arm === 'xbow') {
+      const c = pose === 'aim' || pose === 'fire' || pose === 'kneel'; if (c) { hR = [df + 3.4, 2.4, 18.6 + dz]; hL = [df + 8.6, -.6, 19 + dz]; } else if (pose === 'reload') { hR = [df + 3.6, 1, 10 + dz + f]; hL = [df + 4, -2, 8 + dz]; } else { hR = [df + 2.6, 4, 12.6 + dz]; hL = [df + 5, -1.6, 15 + dz]; }
+      if (!still) { const t = c ? [[df, 2.8, 18.4 + dz], [df + 13, -.6, 20 + dz]] : pose === 'reload' ? [[df + 4, 0, 14 + dz], [df + 5, -.4, 2]] : [[df + 1.4, 5, 10.6 + dz], [df + 7.4, -4, 18.4 + dz]], d = [0, 1, 2].map(i => (t[1][i] - t[0][i]) * .88 + t[0][i]), w = c ? 6.4 : 5.2, bow = [[d[0] - 2, d[1] - w, d[2]], [d[0] + .4, d[1] - w * .5, d[2]], d, [d[0] + .4, d[1] + w * .5, d[2]], [d[0] - 2, d[1] + w, d[2]]]; rod(t, [WOOD], [[5, 4]], .75); rod(bow, [STEEL, STEEL, STEEL, STEEL], [[2, 3], 3, 3, [3, 2]], .82); rod([bow[0], c && pose !== 'fire' ? [t[0][0] + 5, t[0][1] - .8, t[0][2] + .5] : [d[0] - 2, d[1], d[2]], bow[4]], [hex('#e6dcc0'), hex('#e6dcc0')], [1, 1], .84); }
+    } else if (!still) {
+      const great = arm === 'great', len = great ? 15 : arm === 'spear' ? 24 : arm === 'axe' ? 9 : 12; let d = [.55, .1, .84];
+      if (pose === 'melee') { if (arm === 'spear') { const k = f === 1 ? 7 : f === 2 ? 2 : -1; hR = [df - 1 + k * .6, 4.4, 14 + dz]; hL = [df + 6 + k * .7, .6, 15 + dz]; d = [.97, -.2, .12]; } else if (hit) { hR = [df + 7, 3, 14 + dz]; if (great) hL = [df + 5, 0, 12.6 + dz]; d = [.86, -.2, -.42]; } else { hR = [df + f * 2 - 1, great ? 3 : 6, 24 + dz - f * 2]; if (great) hL = [df + f * 2, -.6, 23 + dz - f * 2]; d = [-.5 + f * .4, .1, .86]; } }
+      else if (pose === 'cheer') { hR = [df + .6, 6, f ? 28 : 25]; d = [.1, .1, 1]; } else if (arm === 'spear') { hR = [df + 3, 5.4, 13 + dz]; d = [.04, .02, 1]; } else if (great) { hR = [df + 3.4, 4, 12 + dz]; hL = [df + 4, -2.6, 15 + dz]; d = [.12, -.62, .78]; }
+      if (K.shield && pose !== 'cheer') hL = [df + 4.4, -4.4, 14.4 + dz];
+      const back = L(hR, d, arm === 'spear' ? -9 : great ? -4 : -1.6), tip = L(hR, d, len); if (arm === 'sword') { const c = bone || K.flame ? ramp('#3a2a20', '#5f4636', '#8b6b52', '#b59a7c') : STEEL; rod([back, L(hR, d, 1.2), L(hR, d, len - 2), tip], [LEATHER, c, c], [3, 3, [3, 1]]); G.dot(V(L(hR, d, 1.4)), 5, 3, GOLD, 1.3); }
+      else if (arm === 'spear') { rod([back, L(hR, d, len - 7), L(hR, d, len - 4), tip], [WOOD, STEEL, STEEL], [2, [2, 5], [5, 1]]); }
+      else { rod([back, tip], [WOOD], [3]); const n = [-d[2], 0, d[0]], e = great ? 4.6 : 3.3, m = L(hR, d, len - 1.6), F = v => L(L(m, n, -e), d, v); const B = [L(m, d, 1.2), F(great ? 3.2 : 2.4), F(0), F(-(great ? 3.4 : 2.6)), L(m, d, -1)].map(V); G.add(B[0][2] + .9, () => { const xs = B.map(p => p[0]), ys = B.map(p => p[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) for (let x = Math.floor(Math.min(...xs)); x <= Math.max(...xs); x++) { let c = false; for (let i = 0, j = 4; i < 5; j = i++) if (ys[i] > y !== ys[j] > y && x < (xs[j] - xs[i]) * (y - ys[i]) / (ys[j] - ys[i]) + xs[i]) c = !c; if (c) put(x, y, q > 1 ? STEEL.x[Math.min(6, 2 + Math.floor(Math.hypot(x - B[0][0], y - B[0][1]) / q * .55))] : STEEL[2]); } }); if (great) G.dot(V(tip), 3, 3, STEEL, 1); }
+    }
+    if (still) { hR = [2, 9, 18 + (o.v || 0) * 4]; hL = [1, -9, 17]; }
+    const sl = K.bare || bone ? K.skin : K.mail ? IRON : K.cloth; [[sR, hR, 1], [sL, hL, -1]].forEach(([p, h, k], i) => { const m = elbow(p, h, -1, k * 1.3, -.9); G.cap(V(p), V(m), 1.75 * th, 1.5 * th, sl, .3); G.cap(V(m), V(h), 1.5 * th, 1.3 * th, bone ? BONE : K.bare ? SKIN : K.mail ? K.cloth : sl, .5, bone ? 0 : t => t > .5 && t < .85 ? LEATHER : null); G.blob(V(h), 1.35 * (bone ? .8 : 1), 1.3 * (bone ? .8 : 1), K.skin, 1); });
+    if (K.shield && !G.down) { const c = P(hL[0] + 1.6, hL[1] - .4, hL[2]), w = 5.6 * Math.max(.4, Math.abs(Math.sin(a))), [A1, A2] = K.shield; G.blob(c, w, 5.7, A1, Math.sin(a) > -.1 ? 1.6 : -1.2, (u, v) => { const d = u * u + v * v; if (d > .8) return IRON; if (d < .06) return STEEL; if (d < .11) return INK; if (Math.sin(a) < -.1) return WOOD; if (q > 1 && near(u * 3 % 1, 0, .06)) bump = -.4; return (Math.atan2(v, u) + 7 + d) % 1.57 < .78 ? A2 : 0; }); }
+    // head
+    const hz = 24 + dz, hf = df + (bone ? 1 : .5), C = P(hf, 0, hz);
+    if (bone || K.flame) { G.blob(C, 2.95, 3.2, K.skin, .6, (u, v, rel) => { const ar = Math.abs(rel); if (near(ar, .44, .25) && near(v, -.02, .24)) return K.flame ? (near(ar, .44, .12) && near(v, 0, .12) ? hex('#f4ffd0') : INK) : near(ar, .44, .1) && near(v, .02, .1) && !G.down ? hex('#7fd8e6') : INK; if (ar < .1 && v > .22 && v < .42) return INK; if (near(v, .66, .14) && ar < .6) return q > 1 ? ((rel + 3) * 9 % 1 < .4 ? INK : BONE[3]) : INK; return 0; });
+      if (K.flame && !G.down) for (let i = 0; i < 4; i++) G.cap(P(hf - 1, (i - 1.5) * 1.3, hz + 2), P(hf - 4 - i % 2 * 2 - (f % 2), (i - 1.5) * 1.9, hz + 5.4 + (i + f) % 3), 1.2, .35, K.skin, .5); if (K.cap && !G.down) G.blob(P(hf - .2, 0, hz + 1.9), 3.5, 2.1, IRON, 1.1, (u, v) => v > .5 ? IRON[0] : 0); }
+    else face(G, C, K, 3, a, .55);
+    if (K.hood) { G.blob(P(hf - 1, 0, hz + .6), 3.9, 4, K.cloak, .1); if (!G.down) { G.cap(P(hf - .2, -2.9, hz - .4), P(hf + .5, 0, hz + 3), 1.15, 1.2, K.cloak, .95); G.cap(P(hf - .2, 2.9, hz - .4), P(hf + .5, 0, hz + 3), 1.15, 1.2, K.cloak, .95); G.blob(P(df, 0, 20.4 + dz), 4.3 * Math.hypot(Math.sin(a), .8 * Math.cos(a)), 1.7, K.cloak, .5); } }
+    if (K.helm && !G.down) { G.blob(P(hf - .1, 0, hz + 2), 3.5, 2.8, IRON, 1.1, (u, v, rel) => v > .5 ? (q > 1 ? BONE : IRON[3]) : Math.abs(rel) < .12 ? IRON[3] : 0); if (Math.sin(a) > -.4) G.rod([P(hf + 3, 0, hz + 1.6), P(hf + 3.1, 0, hz - .8)], [1], [IRON], 1.3, [2]); if (K.shield) [-1, 1].forEach(s => G.cap(P(hf, s * 2.6, hz + 3), P(hf + .4, s * 4.6, hz + 5.4), .8, .3, BONE, .9)); }
+    else if (K.bare && !G.down) G.cap(P(hf - 2, 0, hz + 2), P(hf - 4.4, 0, hz - 3.4), 1.6, .8, K.hair, .2);
+    G.finish();
+  }
+  LOOKS.riders = [0, 1, 2, 3].map(i => ({ horse: HORSE[i], mane: i === 3 ? HORSE[3] : HORSE[1], coat: ramp('#12151c', '#212731', '#363f4d', '#55616f'), trim: RED, cloth: RED, plume: i % 2 ? RED : WHITE, hair: HAIRS[i], tash: 1, beard: i === 2 }));
+
   // ---- frames are drawn the first time they are needed and kept on shared sheets
   const FRAMES = { idle: 1, walk: 6, ready: 1, aim: 1, kneel: 1, fire: 1, reload: 4, melee: 3, cheer: 2, fall: 4, dead: 2 };
-  const COUNT = [2, 4, 2, 2, 2], KIND = ['skye', 'lock', 'hooks', 'spears', 'bows'], shade = (a, b) => { const p = parseInt(a.slice(1, 7), 16), q = parseInt(b.slice(1, 7), 16), m = t => '#' + [16, 8, 0].map(s => Math.max(0, Math.min(255, Math.round(lerp(p >> s & 255, q >> s & 255, t)))).toString(16).padStart(2, '0')).join(''); return ramp(m(-.4), a.slice(0, 7), b.slice(0, 7), m(1.8)); };
+  const COUNT = [2, 4, 2, 2, 2, 4, 4, 4, 2, 2, 2, 4, 2, 2, 2], KIND = ['skye', 'lock', 'hooks', 'spears', 'bows', 'guard', 'riders', 'cutters', 'xbows', 'risen', 'wights', 'shields', 'axes', 'wolves', 'prowlers'], shade = (a, b) => { const p = parseInt(a.slice(1, 7), 16), q = parseInt(b.slice(1, 7), 16), m = t => '#' + [16, 8, 0].map(s => Math.max(0, Math.min(255, Math.round(lerp(p >> s & 255, q >> s & 255, t)))).toString(16).padStart(2, '0')).join(''); return ramp(m(-.4), a.slice(0, 7), b.slice(0, 7), m(1.8)); };
   const ZLOOK = {}; for (const k in ZIK) ZLOOK[k] = ZIK[k].map((c, i) => ({ i, skin: ramp(...c.slice(0, 4)), cloth: shade(c[4], c[5]) }));
   const cache = new Map(), PAGE = 1024; let page = null, sx = 0, sy = 0, row = 0;
   function keep(w, h) {                                     // a place on a shared sheet, trimmed to the drawing
@@ -256,7 +371,7 @@
     variant %= COUNT[unit]; const key = (((((unit * 4 + variant) * 8 + d) * 16) + Object.keys(FRAMES).indexOf(pose)) * 8 + f) * 8 + z; let s = cache.get(key); if (s) return s;
     if (z === 1) { const b = frame(2, unit, variant, d, pose, f), w = Math.ceil(b.w / 2) + 1, h = Math.ceil(b.h / 2) + 1; s = keep(w, h); s.g.imageSmoothingEnabled = true; s.g.drawImage(b.c, b.x, b.y, b.w, b.h, s.x, s.y, b.w / 2, b.h / 2); s.ox = b.ox / 2; s.oy = b.oy / 2; cache.set(key, s); return s; }
     q = z / 2; N = F * q; buf.fill(0); const a = d * Math.PI / 4, o = { lean: pose === 'fall' ? [-.35, -.85, .35, .85][f] : pose === 'dead' ? (f ? 1.5 : -1.5) : 0, v: variant % 2 };
-    if (unit < 2) human(LOOKS[KIND[unit]][variant], a, pose, f, o); else zikhari(KIND[unit], ZLOOK[KIND[unit]][variant], a, pose, f, o);
+    const kn = KIND[unit]; if (BEAST[kn] || kn === 'riders') { o.roll = o.lean; o.lean = 0; } if (unit < 2 || kn === 'guard') human(LOOKS[kn][variant], a, pose, f, o); else if (kn === 'riders') rider(LOOKS.riders[variant], a, pose, f, o); else if (BEAST[kn]) beast(kn, BEAST[kn][variant], a, pose, f, o); else if (MEN[kn]) warrior(MEN[kn][variant], a, pose, f, o); else zikhari(KIND[unit], ZLOOK[KIND[unit]][variant], a, pose, f, o);
     edge(); let x0 = N, y0 = N, x1 = 0, y1 = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (buf[y * N + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     const w = x1 - x0 + 1, h = y1 - y0 + 1; s = keep(w, h); const im = s.g.createImageData(w, h), px = new Uint32Array(im.data.buffer); for (let y = 0; y < h; y++) px.set(buf.subarray((y + y0) * N + x0, (y + y0) * N + x0 + w), y * w);
     s.g.putImageData(im, s.x, s.y); s.ox = OX * q - x0; s.oy = OY * q - y0; cache.set(key, s); return s;
@@ -372,20 +487,23 @@
 
   // ---- flags: Skye lilies, the Lockband lion, and the climbing hook of the Zikhari
   const LILY = ['..#..', '.###.', '#.#.#', '.###.', '..#..'], LION = ['.....##..#', '.#..####.#', '.#..###..#', '#..######.', '#.#####...', '.######...', '.##..##...', '##..##....', '#...#.....'], HOOK = ['....#....', '...#.#...', '....#....', '....#....', '#...#...#', '##..#..##', '#...#...#', '.#..#..#.', '..#####..', '....#....'];
-  const FLAG = [{ a: '#f1ead8', c: '#cbc2aa', b: '#2f4a86', d: '#22376a', e: '#d9a92e' }, { a: '#a8342c', c: '#842522', b: '#741f1f', d: '#4d1414', e: '#eee1bf' }, { a: '#6b4326', c: '#50301b', b: '#2f1c10', e: '#c9d08a' }, { a: '#574863', c: '#41354b', b: '#261e2e', e: '#d8c9a4' }, { a: '#94733a', c: '#725629', b: '#43331a', e: '#2b2118' }];
+  const FLAG = [{ a: '#f1ead8', c: '#cbc2aa', b: '#2f4a86', d: '#22376a', e: '#d9a92e' }, { a: '#a8342c', c: '#842522', b: '#741f1f', d: '#4d1414', e: '#eee1bf' }, { a: '#6b4326', c: '#50301b', b: '#2f1c10', e: '#c9d08a' }, { a: '#574863', c: '#41354b', b: '#261e2e', e: '#d8c9a4' }, { a: '#94733a', c: '#725629', b: '#43331a', e: '#2b2118' },
+    { a: '#7c93a8', c: '#61778b', b: '#33414f', d: '#26313c', e: '#f0cf66', m: 1 }, { a: '#22262e', c: '#171a20', b: '#7d211d', d: '#0d0f12', e: '#e3b445', m: 1 }, { a: '#8d7330', c: '#6d5823', b: '#2b2418', e: '#1a1613', m: 'knife' }, { a: '#5f6b4e', c: '#48523b', b: '#20251a', e: '#e5c25a', m: 'knife' },
+    { a: '#3f3d47', c: '#2e2c35', b: '#17161b', e: '#d3cbb0', m: 'skull' }, { a: '#1f3a28', c: '#162b1d', b: '#0c170f', e: '#8fe070', m: 'skull' }, { a: '#e2dac4', c: '#c0b69b', b: '#5a4a38', e: '#8f2a24', m: 'axe' }, { a: '#8f2a24', c: '#6e1f1b', b: '#331010', e: '#f3eed9', m: 'axe' }];
+  const MARK = { hook: HOOK, knife: ['#.......#', '##.....##', '.##...##.', '..##.##..', '...###...', '...###...', '..##.##..', '.##...##.', '##.....##', '#.......#'], skull: ['..#####..', '.#######.', '.#..#..#.', '.#..#..#.', '.###.###.', '..#####..', '..#.#.#..', '.........', '##.....##', '..#####..'], axe: ['..##.....', '.####.#..', '.#######.', '.####.#..', '..##..#..', '......#..', '......#..', '......#..', '......#..', '......#..'] };
   const twice = m => { const o = [], at = (y, x) => m[y] && m[y][x] === '#'; m.forEach((l, y) => { const a = [], b = []; for (let x = 0; x < l.length; x++) { const p = at(y, x), u = at(y - 1, x), d = at(y + 1, x), e = at(y, x - 1), f = at(y, x + 1); a.push(e === u && e !== d && u !== f ? u : p, u === f && u !== e && f !== d ? f : p); b.push(d === e && d !== f && e !== u ? e : p, f === d && f !== u && d !== e ? d : p); } for (const r of [a, b]) o.push(r.map(v => v ? '#' : '.').join('')); }); return o; };
   const flags = new Map();
   function flag(z, i, n) {                                  // n: one of 12 moments in the wave
-    const key = (n * 8 + i) * 8 + z; let s = flags.get(key); if (s) return s;
-    const k = z / 2, C = FLAG[i], h = i < 2 ? 62 : 50, w = 25 * k, H = (i < 2 ? 19 : 17) * k, c = cv(Math.ceil(30 * k), Math.ceil((h + 8) * k)), g = c.getContext('2d'), R = (x, y, a, b, col) => { g.fillStyle = col; g.fillRect(x, y, a, b); }, big = k > 1, m = big ? [['....##....', '...####...', '...####...', '.##.##.##.', '###.##.###', '#.#.##.#.#', '..######..', '...####...', '..#.##.#..', '....##....'], twice(LION), twice(HOOK)] : [LILY, LION, HOOK], on = (e, x, y) => !!m[e][y] && m[e][y][x] === '#', ox = 2 * k, oy = 7 * k;
-    R(ox - k, oy, 3 * k, (h - 14) * k, '#241a11'); R(ox, oy, big ? 3 : 1, (h - 14) * k, '#8b5a33'); if (big) R(ox + 2, oy, 1, (h - 14) * k, '#5d3a20'); R(ox - k, oy - 3 * k, 3 * k, 3 * k, i < 2 ? '#c99a35' : '#b5ad98'); R(ox, oy - 5 * k, Math.ceil(k), 5 * k, i < 2 ? '#f0cf66' : '#e8e0cc');
+    if (!FLAG[i]) return null; const key = (n * 16 + i) * 8 + z; let s = flags.get(key); if (s) return s;
+    const k = z / 2, C = FLAG[i], own = i < 2 || C.m === 1, h = own ? 62 : 50, w = 25 * k, H = (own ? 19 : 17) * k, c = cv(Math.ceil(30 * k), Math.ceil((h + 8) * k)), g = c.getContext('2d'), R = (x, y, a, b, col) => { g.fillStyle = col; g.fillRect(x, y, a, b); }, big = k > 1, m = big ? [['....##....', '...####...', '...####...', '.##.##.##.', '###.##.###', '#.#.##.#.#', '..######..', '...####...', '..#.##.#..', '....##....'], twice(LION), twice(MARK[C.m] || HOOK)] : [LILY, LION, MARK[C.m] || HOOK], on = (e, x, y) => !!m[e][y] && m[e][y][x] === '#', ox = 2 * k, oy = 7 * k;
+    R(ox - k, oy, 3 * k, (h - 14) * k, '#241a11'); R(ox, oy, big ? 3 : 1, (h - 14) * k, '#8b5a33'); if (big) R(ox + 2, oy, 1, (h - 14) * k, '#5d3a20'); R(ox - k, oy - 3 * k, 3 * k, 3 * k, own ? '#c99a35' : '#b5ad98'); R(ox, oy - 5 * k, Math.ceil(k), 5 * k, own ? '#f0cf66' : '#e8e0cc');
     for (let x = 0; x < w; x++) {
-      const X = x / k, ph = n / 12 * Math.PI * 2 - X * .36, dy = Math.round(Math.sin(ph) * Math.min(2.6, X * .17) * k), lit = Math.cos(ph), end = i > 1 ? H - Math.round((((X | 0) * 7 + i * 3) % 5 / 2 + (X > 17 ? (X - 17) / 2 : 0)) * k) : H, p = v => Math.round(v * k);
+      const X = x / k, ph = n / 12 * Math.PI * 2 - X * .36, dy = Math.round(Math.sin(ph) * Math.min(2.6, X * .17) * k), lit = Math.cos(ph), end = !own ? H - Math.round((((X | 0) * 7 + i * 3) % 5 / 2 + (X > 17 ? (X - 17) / 2 : 0)) * k) : H, p = v => Math.round(v * k);
       for (let y = 0; y < end; y++) {
         const Y = y / k; let col = lit > .45 ? C.c : C.a, mark = false;
         if (i === 0) { if (X < 8 || Y < 2 || Y >= 17) col = lit > .45 ? C.d : C.b; mark = [[2, 7], [10, 3], [18, 3], [14, 11]].some(e => on(0, x - p(e[0]), y - p(e[1]))); }
-        else if (i === 1) mark = near(Y, .5, .5 / k) || near(Y, 18, .5 / k) || X > 24 || on(1, x - p(7), y - p(5)); else mark = on(2, x - p(7), y - p(3));
-        if (mark) col = C.e; if (y === 0 || y === end - 1 || x === w - 1) col = i === 1 ? C.d : C.b; R(ox + 2 * k + x, oy + y + dy, 1, 1, col); if (big && lit < -.75 && !mark) R(ox + 2 * k + x, oy + y + dy, 1, 1, '#ffffff1c');
+        else if (own) mark = near(Y, .5, .5 / k) || near(Y, 18, .5 / k) || X > 24 || on(1, x - p(7), y - p(5)); else mark = on(2, x - p(7), y - p(3));
+        if (mark) col = C.e; if (y === 0 || y === end - 1 || x === w - 1) col = i && own ? C.d : C.b; R(ox + 2 * k + x, oy + y + dy, 1, 1, col); if (big && lit < -.75 && !mark) R(ox + 2 * k + x, oy + y + dy, 1, 1, '#ffffff1c');
       }
     }
     c.ax = ox; c.ay = oy + h * k; flags.set(key, c); return c;
