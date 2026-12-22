@@ -4,9 +4,9 @@ Two games set in Talambh. Play them at https://espynz.github.io/talambh-games/
 
 ## Heroes of Talambh
 
-A demo of a real-time strategy game in pixel art, open to anyone: https://espynz.github.io/talambh-games/heroes/
+A demo of a real-time strategy game in pixel art: https://espynz.github.io/talambh-games/heroes/
 
-The files are in `heroes/`. It is plain JavaScript with no build step.
+The page in `heroes/` is one encrypted file. Its source is kept outside this repository.
 
 ## Cathair
 
