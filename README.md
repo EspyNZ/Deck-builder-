@@ -1,12 +1,14 @@
 # Talambh games
 
-Two games set in Talambh. Play them at https://espynz.github.io/talambh-games/
+Games set in Talambh. Play them at https://espynz.github.io/talambh-games/
 
 ## Heroes of Talambh
 
 A demo of a real-time strategy game in pixel art: https://espynz.github.io/talambh-games/heroes/
 
-The page in `heroes/` is one encrypted file. Its source is kept outside this repository.
+Version 2.0, still being built: https://espynz.github.io/talambh-games/heroes2/
+
+The pages in `heroes/` and `heroes2/` are each one encrypted file. Its source is kept outside this repository.
 
 ## Cathair
 
@@ -18,4 +20,4 @@ The page is encrypted with StatiCrypt, so this repository holds only the encrypt
 
 The classic version is at https://espynz.github.io/talambh-games/cards/classic.html (also linked from Cathair's start screen).
 
-The files are in `cards/`. The `index.html` at the top of the repository is the menu for both games.
+The files are in `cards/`. The `index.html` at the top of the repository is the menu for all the games.
