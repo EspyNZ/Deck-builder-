@@ -824,9 +824,15 @@ exports.init = init;
 
             // you can edit these values to customize some of the behavior of StatiCrypt
             const templateConfig = {
-                rememberExpirationKey: "staticrypt_expiration",
-                rememberPassphraseKey: "staticrypt_passphrase",
-                replaceHtmlCallback: null,
+                rememberExpirationKey: "cards_expiration",
+                rememberPassphraseKey: "cards_passphrase",
+                // once unlocked, add a way back to the page that lists all the games
+                replaceHtmlCallback: function (html) {
+                    const link = "<script>\n// Puts an \"All games\" button in the unlocked card game: in its top bar, and on its start and end panels.\n(() => {\n  const css = document.createElement('style'); css.textContent = 'a.btn.allgames{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;white-space:nowrap;flex:none}header.top{flex-wrap:wrap}.opts a.btn.allgames{justify-content:flex-start}a.btn.allgames.loose{position:fixed;z-index:30;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top))}'; document.head.appendChild(css);\n  const make = loose => { const a = document.createElement('a'); a.className = 'btn allgames' + (loose ? ' loose' : ''); a.href = '../'; a.textContent = 'All games'; a.onclick = e => { if (document.querySelector('.hand') && !document.querySelector('[data-a=\"again\"]') && !a.dataset.sure) { e.preventDefault(); a.dataset.sure = 1; a.textContent = 'Leave this game?'; setTimeout(() => { delete a.dataset.sure; a.textContent = 'All games'; }, 4000); } }; return a; };\n  const put = () => {\n    const top = document.querySelector('header.top');\n    if (top && !top.querySelector('.allgames')) { const who = top.querySelector('.who'); if (who) who.prepend(make()); else top.appendChild(make()); }\n    document.querySelectorAll('.ov .box').forEach(b => { if (!b.querySelector('.allgames') && b.querySelector('[data-a=\"go\"],[data-a=\"again\"],[data-a=\"host\"],[data-a=\"join\"],a[href*=\"classic\"]')) { const o = b.querySelectorAll('.opts'); (o.length ? o[o.length - 1] : b).appendChild(make()); } });\n    const loose = document.querySelector('.allgames.loose'), other = document.querySelector('.allgames:not(.loose)');\n    if (!other && !loose) document.body.appendChild(make(true)); else if (other && loose) loose.remove();\n  };\n  put(); new MutationObserver(put).observe(document.body, { childList: true, subtree: true });\n})();\n<\/script>\n";
+                    const at = html.lastIndexOf("</body>");
+                    document.write(at < 0 ? html + link : html.slice(0, at) + link + html.slice(at));
+                    document.close();
+                },
                 clearLocalStorageCallback: null,
             };
 
